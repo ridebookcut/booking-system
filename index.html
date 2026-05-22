@@ -4,258 +4,193 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ride Bookcut - AI Admin Panel</title>
-
     <meta property="og:title" content="Ride Bookcut - Barbershop Booking">
     <meta property="og:description" content="Book your barbershop appointment online with Ride Bookcut.">
-    <meta property="og:image" content="https://ridebookcut.github.io/booking-system/logo.jpg.jpg">
+    <meta property="og:image" content="https://ridebookcut.github.io/booking-system/logo.jpg">
     <meta property="og:url" content="https://ridebookcut.github.io/booking-system/">
     <meta property="og:type" content="website">
-
-    <!-- Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- EmailJS SDK -->
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-
     <style>
+        /* INTRO */
+        #intro-overlay {
+            position: fixed; inset: 0; z-index: 9999;
+            background: #d4b896;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            overflow: hidden;
+            transition: opacity 1s ease;
+        }
+        #intro-overlay.fade-out { opacity: 0; pointer-events: none; }
+        .chk-col { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; width: 44px; overflow: hidden; }
+        .chk-col.L { left: 0; } .chk-col.R { right: 0; }
+        .chk-cell { width: 44px; height: 44px; flex-shrink: 0; }
+        .chk-cell.D { background: #243318; } .chk-cell.W { background: #d4b896; }
+        #intro-logo-wrap {
+            position: relative; width: min(400px, 78vw);
+            opacity: 0; transform: scale(0.9) translateY(12px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        #intro-logo-wrap.show { opacity: 1; transform: scale(1) translateY(0); }
+        #intro-logo-img { width: 100%; height: auto; display: block; border-radius: 14px; }
+        #wheel-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        #intro-tagline {
+            font-family: Georgia, serif; font-size: clamp(12px,2vw,15px);
+            font-style: italic; color: #3a5220; margin-top: 12px; letter-spacing: 0.5px;
+            opacity: 0; transition: opacity 0.7s ease 0.4s;
+        }
+        #intro-tagline.show { opacity: 1; }
+        #intro-fallback {
+            font-family: Georgia, serif; font-size: 36px; font-style: italic;
+            font-weight: 900; color: #243318; display: none; margin-bottom: 8px;
+        }
+        #intro-skip {
+            position: absolute; bottom: 18px; right: 20px;
+            background: transparent; border: 1px solid #4a6030; border-radius: 20px;
+            color: #4a6030; padding: 6px 16px; font-size: 12px;
+            font-family: Georgia, serif; cursor: pointer; transition: all 0.2s; z-index: 10;
+        }
+        #intro-skip:hover { background: #243318; color: #d4b896; border-color: #243318; }
+
+        /* APP */
+        #app-body { display: none; }
+        #app-body.visible { display: block; }
+
         :root {
-            --green-dark: #334024;
-            --green-mid: #2a3520;
-            --green-light: #4a5c35;
-            --cream: #d9c1a9;
-            --cream-light: #ede0d0;
-            --cream-mid: #c5ae96;
-            --ai-bg: #1a1f14;
-            --ai-panel: #252d1b;
-            --ai-accent: #7eb356;
-            --ai-accent-dim: #5a8a3a;
-            --ai-border: #3d4f28;
-            --ai-user-bubble: #334024;
-            --ai-bot-bubble: #252d1b;
-            --ai-text: #d0e8b8;
-            --ai-text-dim: #8aaa6a;
+            --green-dark: #334024; --green-mid: #2a3520; --green-light: #4a5c35;
+            --cream: #d9c1a9; --cream-light: #ede0d0; --cream-mid: #c5ae96;
+            --ai-bg: #1a1f14; --ai-panel: #252d1b; --ai-accent: #7eb356;
+            --ai-accent-dim: #5a8a3a; --ai-border: #3d4f28;
+            --ai-user-bubble: #334024; --ai-bot-bubble: #252d1b;
+            --ai-text: #d0e8b8; --ai-text-dim: #8aaa6a;
         }
-
         * { box-sizing: border-box; }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 20px;
-            background: linear-gradient(135deg, #334024 0%, #2a3520 50%, #1f2718 100%);
-            min-height: 100vh;
-        }
-
-        .header {
-            text-align: center;
-            background: linear-gradient(135deg, #334024, #2a3520);
-            color: #d9c1a9;
-            padding: 30px 40px;
-            border-radius: 15px;
-            margin-bottom: 25px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-            border: 2px solid #d9c1a9;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 1400px; margin: 0 auto; padding: 20px; background: linear-gradient(135deg, #334024 0%, #2a3520 50%, #1f2718 100%); min-height: 100vh; }
+        .header { text-align: center; background: linear-gradient(135deg, #334024, #2a3520); color: #d9c1a9; padding: 30px 40px; border-radius: 15px; margin-bottom: 25px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); border: 2px solid #d9c1a9; display: flex; align-items: center; justify-content: space-between; }
         .header-left { display: flex; align-items: center; gap: 20px; }
         .logo img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 3px solid #d9c1a9; }
         .header h1 { margin: 0; font-size: 2em; color: #d9c1a9; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
         .header p { margin: 4px 0 0; color: #c5ae96; font-size: 0.9em; }
-        .ai-badge {
-            background: linear-gradient(135deg, var(--ai-accent), var(--ai-accent-dim));
-            color: #fff; padding: 8px 18px; border-radius: 20px;
-            font-size: 0.85em; font-weight: bold; letter-spacing: 0.5px;
-            box-shadow: 0 2px 10px rgba(126,179,86,0.4);
-        }
-
+        .ai-badge { background: linear-gradient(135deg, var(--ai-accent), var(--ai-accent-dim)); color: #fff; padding: 8px 18px; border-radius: 20px; font-size: 0.85em; font-weight: bold; letter-spacing: 0.5px; box-shadow: 0 2px 10px rgba(126,179,86,0.4); }
         .mode-selector { display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; }
-        .mode-btn {
-            padding: 12px 28px;
-            background: linear-gradient(135deg, #d9c1a9, #c5ae96);
-            color: #334024; border: 2px solid #334024;
-            border-radius: 10px; font-size: 15px; font-weight: bold;
-            cursor: pointer; transition: all 0.3s ease;
-        }
-        .mode-btn.active {
-            background: linear-gradient(135deg, #334024, #2a3520);
-            color: #d9c1a9; border: 2px solid #d9c1a9;
-        }
-
-        .section {
-            background: rgba(217, 193, 169, 0.95);
-            padding: 25px; border-radius: 15px; margin-bottom: 20px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.3); border: 2px solid #334024;
-        }
-        .section h3 {
-            margin-top: 0; color: #334024;
-            border-bottom: 3px solid #334024; padding-bottom: 10px; font-size: 1.3em;
-        }
-
-        /* === AI PANEL === */
-        .ai-panel {
-            background: var(--ai-bg); border: 2px solid var(--ai-border);
-            border-radius: 16px; overflow: hidden; margin-bottom: 20px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-        }
-        .ai-panel-header {
-            background: linear-gradient(135deg, var(--ai-panel), #1a1f14);
-            border-bottom: 1px solid var(--ai-border); padding: 16px 22px;
-            display: flex; align-items: center; justify-content: space-between;
-        }
+        .mode-btn { padding: 12px 28px; background: linear-gradient(135deg, #d9c1a9, #c5ae96); color: #334024; border: 2px solid #334024; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.3s ease; }
+        .mode-btn.active { background: linear-gradient(135deg, #334024, #2a3520); color: #d9c1a9; border: 2px solid #d9c1a9; }
+        .section { background: rgba(217,193,169,0.95); padding: 25px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); border: 2px solid #334024; }
+        .section h3 { margin-top: 0; color: #334024; border-bottom: 3px solid #334024; padding-bottom: 10px; font-size: 1.3em; }
+        .ai-panel { background: var(--ai-bg); border: 2px solid var(--ai-border); border-radius: 16px; overflow: hidden; margin-bottom: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+        .ai-panel-header { background: linear-gradient(135deg, var(--ai-panel), #1a1f14); border-bottom: 1px solid var(--ai-border); padding: 16px 22px; display: flex; align-items: center; justify-content: space-between; }
         .ai-panel-title { display: flex; align-items: center; gap: 12px; color: var(--ai-text); font-weight: bold; font-size: 1.1em; }
-        .ai-icon {
-            width: 36px; height: 36px;
-            background: linear-gradient(135deg, var(--ai-accent), var(--ai-accent-dim));
-            border-radius: 50%; display: flex; align-items: center; justify-content: center;
-            font-size: 18px; box-shadow: 0 0 12px rgba(126,179,86,0.3);
-        }
+        .ai-icon { width: 36px; height: 36px; background: linear-gradient(135deg, var(--ai-accent), var(--ai-accent-dim)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 0 12px rgba(126,179,86,0.3); }
         .ai-status { display: flex; align-items: center; gap: 8px; font-size: 0.8em; color: var(--ai-text-dim); }
-        .ai-dot {
-            width: 8px; height: 8px; border-radius: 50%; background: var(--ai-accent);
-            animation: pulse 2s ease-in-out infinite;
-        }
-        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.85); } }
-
-        .ai-quick-actions {
-            padding: 14px 22px; border-bottom: 1px solid var(--ai-border);
-            display: flex; gap: 8px; flex-wrap: wrap; background: var(--ai-panel);
-        }
-        .quick-btn {
-            padding: 7px 14px; background: rgba(126,179,86,0.15);
-            border: 1px solid var(--ai-border); border-radius: 20px;
-            color: var(--ai-text-dim); font-size: 0.8em; cursor: pointer; transition: all 0.2s; white-space: nowrap;
-        }
+        .ai-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ai-accent); animation: pulse 2s ease-in-out infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)} }
+        .ai-quick-actions { padding: 14px 22px; border-bottom: 1px solid var(--ai-border); display: flex; gap: 8px; flex-wrap: wrap; background: var(--ai-panel); }
+        .quick-btn { padding: 7px 14px; background: rgba(126,179,86,0.15); border: 1px solid var(--ai-border); border-radius: 20px; color: var(--ai-text-dim); font-size: 0.8em; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
         .quick-btn:hover { background: rgba(126,179,86,0.3); color: var(--ai-text); border-color: var(--ai-accent); }
-
-        .ai-chat {
-            height: 380px; overflow-y: auto; padding: 20px;
-            display: flex; flex-direction: column; gap: 14px; background: var(--ai-bg);
-        }
-        .ai-chat::-webkit-scrollbar { width: 5px; }
-        .ai-chat::-webkit-scrollbar-track { background: var(--ai-panel); }
-        .ai-chat::-webkit-scrollbar-thumb { background: var(--ai-border); border-radius: 5px; }
-
+        .ai-chat { height: 380px; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: var(--ai-bg); }
+        .ai-chat::-webkit-scrollbar{width:5px} .ai-chat::-webkit-scrollbar-track{background:var(--ai-panel)} .ai-chat::-webkit-scrollbar-thumb{background:var(--ai-border);border-radius:5px}
         .chat-msg { display: flex; gap: 10px; animation: msgIn 0.3s ease; max-width: 85%; }
-        @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
         .chat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
         .chat-msg.assistant { align-self: flex-start; }
-
-        .msg-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+        .msg-avatar { width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0; }
         .msg-avatar.ai-av { background: linear-gradient(135deg, var(--ai-accent), var(--ai-accent-dim)); font-size: 14px; }
         .msg-avatar.user-av { background: var(--green-dark); border: 1px solid var(--cream-mid); font-size: 14px; }
-
-        .msg-bubble { padding: 12px 16px; border-radius: 12px; font-size: 0.88em; line-height: 1.6; max-width: 100%; }
-        .assistant .msg-bubble { background: var(--ai-bot-bubble); color: var(--ai-text); border: 1px solid var(--ai-border); border-top-left-radius: 4px; }
-        .user .msg-bubble { background: var(--ai-user-bubble); color: var(--cream-light); border: 1px solid var(--green-light); border-top-right-radius: 4px; }
+        .msg-bubble { padding:12px 16px;border-radius:12px;font-size:.88em;line-height:1.6;max-width:100%; }
+        .assistant .msg-bubble { background:var(--ai-bot-bubble);color:var(--ai-text);border:1px solid var(--ai-border);border-top-left-radius:4px; }
+        .user .msg-bubble { background:var(--ai-user-bubble);color:var(--cream-light);border:1px solid var(--green-light);border-top-right-radius:4px; }
         .msg-bubble strong { color: var(--ai-accent); }
-
-        .typing-indicator { display: flex; gap: 4px; padding: 14px 16px; background: var(--ai-bot-bubble); border-radius: 12px; border-top-left-radius: 4px; border: 1px solid var(--ai-border); width: fit-content; }
-        .typing-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ai-text-dim); animation: typing 1.2s ease-in-out infinite; }
-        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
-        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
-        @keyframes typing { 0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; } 40% { transform: scale(1.1); opacity: 1; } }
-
-        .ai-input-area { display: flex; gap: 10px; padding: 16px 20px; background: var(--ai-panel); border-top: 1px solid var(--ai-border); }
-        #aiInput {
-            flex: 1; background: var(--ai-bg); border: 1px solid var(--ai-border);
-            border-radius: 10px; color: var(--ai-text); padding: 10px 16px;
-            font-size: 0.9em; outline: none; transition: border-color 0.2s;
-        }
-        #aiInput:focus { border-color: var(--ai-accent); }
-        #aiInput::placeholder { color: var(--ai-text-dim); }
-        #aiSendBtn {
-            padding: 10px 20px;
-            background: linear-gradient(135deg, var(--ai-accent), var(--ai-accent-dim));
-            border: none; border-radius: 10px; color: #fff; font-weight: bold; font-size: 0.9em;
-            cursor: pointer; transition: all 0.2s;
-        }
-        #aiSendBtn:hover { opacity: 0.85; transform: translateY(-1px); }
-        #aiSendBtn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-
-        /* === BOOKING === */
-        .time-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; margin-top: 18px; }
-        .time-slot { padding: 12px 8px; border: 2px solid #ddd; border-radius: 8px; text-align: center; cursor: pointer; transition: all 0.3s; background: white; font-weight: bold; }
-        .time-slot.available { border-color: #334024; background: rgba(217,193,169,0.3); color: #334024; }
-        .time-slot.available:hover { background: #334024; color: #d9c1a9; transform: translateY(-2px); }
-        .time-slot.pending { border-color: #f39c12; background: #fef9e7; cursor: not-allowed; }
-        .time-slot.confirmed { border-color: #27ae60; background: #e8f8f1; cursor: not-allowed; }
-        .time-slot.selected { background: #334024; color: #d9c1a9; border-color: #334024; }
-
-        .form-group { margin-bottom: 14px; }
-        .form-group label { display: block; margin-bottom: 7px; font-weight: bold; color: #334024; }
-        .form-group input { width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 5px; font-size: 14px; }
-
-        .btn {
-            padding: 11px 22px;
-            background: linear-gradient(135deg, #334024, #2a3520);
-            color: #d9c1a9; border: 2px solid #d9c1a9;
-            border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: bold; transition: all 0.3s;
-        }
-        .btn:hover { background: linear-gradient(135deg, #d9c1a9, #c5ae96); color: #334024; transform: translateY(-1px); }
-
-        .notification { padding: 13px; margin: 12px 0; border-radius: 8px; font-weight: bold; text-align: center; animation: fadeIn 0.4s ease; }
-        .notification.success { background: #d4edda; color: #155724; border: 2px solid #c3e6cb; }
-        .notification.error { background: #f8d7da; color: #721c24; border: 2px solid #f5c6cb; }
-        .notification.info { background: #d1ecf1; color: #0c5460; border: 2px solid #bee5eb; }
-        @keyframes fadeIn { from { opacity:0; transform: translateY(-8px); } to { opacity:1; transform:translateY(0); } }
-
-        .kanban-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-bottom: 20px; }
-        .kanban-column { background: rgba(217,193,169,0.9); border: 2px solid #334024; border-radius: 13px; overflow: hidden; display: flex; flex-direction: column; max-height: 550px; }
-        .kanban-header { background: linear-gradient(135deg, #334024, #2a3520); color: #d9c1a9; padding: 14px 18px; font-weight: bold; font-size: 1em; display: flex; justify-content: space-between; align-items: center; }
-        .kanban-count { background: rgba(217,193,169,0.3); padding: 3px 10px; border-radius: 15px; font-size: 0.85em; }
-        .kanban-cards { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-        .kanban-card { background: white; border-left: 4px solid #334024; border-radius: 8px; padding: 11px 13px; transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
-        .kanban-card:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.12); }
-        .kanban-card.pending { border-left-color: #f39c12; }
-        .kanban-card.confirmed { border-left-color: #27ae60; }
-        .kanban-card-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 7px; }
-        .kanban-card-name { font-weight: 600; color: #334024; font-size: 0.9em; }
-        .kanban-card-date { font-size: 0.72em; color: #999; background: #f5f5f5; padding: 2px 7px; border-radius: 4px; }
-        .kanban-card-details { font-size: 0.82em; color: #666; margin: 5px 0; line-height: 1.4; }
-        .kanban-card-actions { display: flex; gap: 6px; margin-top: 8px; }
-        .kanban-btn { flex: 1; padding: 5px 8px; border: none; border-radius: 5px; font-size: 0.73em; font-weight: bold; cursor: pointer; transition: all 0.2s; }
-        .kanban-btn-confirm { background: #27ae60; color: white; }
-        .kanban-btn-decline { background: #e74c3c; color: white; }
-        .kanban-btn-cancel { background: #e67e22; color: white; }
-        .kanban-empty { text-align: center; color: #999; padding: 25px; font-style: italic; font-size: 0.9em; }
-
-        .booking-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 18px; }
-        .stat-card { background: white; border-radius: 8px; padding: 13px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
-        .stat-card.pending { border-top: 4px solid #f39c12; }
-        .stat-card.confirmed { border-top: 4px solid #27ae60; }
-        .stat-value { font-size: 1.9em; font-weight: bold; margin: 8px 0; color: #334024; }
-
-        .admin-bar { display: flex; justify-content: space-between; align-items: center; background: #334024; color: #d9c1a9; padding: 10px 16px; border-radius: 10px; margin-bottom: 18px; font-size: 13px; }
-        .logout-btn { background: #e74c3c; color: white; border: none; border-radius: 6px; padding: 5px 13px; font-size: 12px; font-weight: bold; cursor: pointer; }
-        .login-container { max-width: 380px; margin: 0 auto; }
-
-        .kanban-filters { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
-        .kanban-filter-input { flex: 1; min-width: 180px; padding: 9px 12px; border: 2px solid #334024; border-radius: 8px; font-size: 13px; }
-        .kanban-filter-select { padding: 9px 12px; border: 2px solid #334024; border-radius: 8px; font-size: 13px; background: white; color: #334024; cursor: pointer; }
-
-        .hidden { display: none; }
-
-        @media (max-width: 768px) {
-            body { padding: 12px; }
-            .header { flex-direction: column; gap: 12px; }
-            .kanban-container { grid-template-columns: 1fr; }
-            .ai-chat { height: 300px; }
-        }
+        .typing-indicator{display:flex;gap:4px;padding:14px 16px;background:var(--ai-bot-bubble);border-radius:12px;border-top-left-radius:4px;border:1px solid var(--ai-border);width:fit-content}
+        .typing-dot{width:7px;height:7px;border-radius:50%;background:var(--ai-text-dim);animation:typing 1.2s ease-in-out infinite}
+        .typing-dot:nth-child(2){animation-delay:.2s}.typing-dot:nth-child(3){animation-delay:.4s}
+        @keyframes typing{0%,80%,100%{transform:scale(.8);opacity:.5}40%{transform:scale(1.1);opacity:1}}
+        .ai-input-area{display:flex;gap:10px;padding:16px 20px;background:var(--ai-panel);border-top:1px solid var(--ai-border)}
+        #aiInput{flex:1;background:var(--ai-bg);border:1px solid var(--ai-border);border-radius:10px;color:var(--ai-text);padding:10px 16px;font-size:.9em;outline:none;transition:border-color .2s}
+        #aiInput:focus{border-color:var(--ai-accent)} #aiInput::placeholder{color:var(--ai-text-dim)}
+        #aiSendBtn{padding:10px 20px;background:linear-gradient(135deg,var(--ai-accent),var(--ai-accent-dim));border:none;border-radius:10px;color:#fff;font-weight:bold;font-size:.9em;cursor:pointer;transition:all .2s}
+        #aiSendBtn:hover{opacity:.85;transform:translateY(-1px)} #aiSendBtn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+        .time-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-top:18px}
+        .time-slot{padding:12px 8px;border:2px solid #ddd;border-radius:8px;text-align:center;cursor:pointer;transition:all .3s;background:white;font-weight:bold}
+        .time-slot.available{border-color:#334024;background:rgba(217,193,169,.3);color:#334024}
+        .time-slot.available:hover{background:#334024;color:#d9c1a9;transform:translateY(-2px)}
+        .time-slot.pending{border-color:#f39c12;background:#fef9e7;cursor:not-allowed}
+        .time-slot.confirmed{border-color:#27ae60;background:#e8f8f1;cursor:not-allowed}
+        .time-slot.selected{background:#334024;color:#d9c1a9;border-color:#334024}
+        .form-group{margin-bottom:14px} .form-group label{display:block;margin-bottom:7px;font-weight:bold;color:#334024}
+        .form-group input{width:100%;padding:10px;border:2px solid #ddd;border-radius:5px;font-size:14px}
+        .btn{padding:11px 22px;background:linear-gradient(135deg,#334024,#2a3520);color:#d9c1a9;border:2px solid #d9c1a9;border-radius:8px;cursor:pointer;font-size:15px;font-weight:bold;transition:all .3s}
+        .btn:hover{background:linear-gradient(135deg,#d9c1a9,#c5ae96);color:#334024;transform:translateY(-1px)}
+        .notification{padding:13px;margin:12px 0;border-radius:8px;font-weight:bold;text-align:center;animation:fadeIn .4s ease}
+        .notification.success{background:#d4edda;color:#155724;border:2px solid #c3e6cb}
+        .notification.error{background:#f8d7da;color:#721c24;border:2px solid #f5c6cb}
+        .notification.info{background:#d1ecf1;color:#0c5460;border:2px solid #bee5eb}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+        .kanban-container{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-bottom:20px}
+        .kanban-column{background:rgba(217,193,169,.9);border:2px solid #334024;border-radius:13px;overflow:hidden;display:flex;flex-direction:column;max-height:550px}
+        .kanban-header{background:linear-gradient(135deg,#334024,#2a3520);color:#d9c1a9;padding:14px 18px;font-weight:bold;font-size:1em;display:flex;justify-content:space-between;align-items:center}
+        .kanban-count{background:rgba(217,193,169,.3);padding:3px 10px;border-radius:15px;font-size:.85em}
+        .kanban-cards{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+        .kanban-card{background:white;border-left:4px solid #334024;border-radius:8px;padding:11px 13px;transition:all .2s;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+        .kanban-card:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,.12)}
+        .kanban-card.pending{border-left-color:#f39c12} .kanban-card.confirmed{border-left-color:#27ae60}
+        .kanban-card-header{display:flex;justify-content:space-between;align-items:start;margin-bottom:7px}
+        .kanban-card-name{font-weight:600;color:#334024;font-size:.9em}
+        .kanban-card-date{font-size:.72em;color:#999;background:#f5f5f5;padding:2px 7px;border-radius:4px}
+        .kanban-card-details{font-size:.82em;color:#666;margin:5px 0;line-height:1.4}
+        .kanban-card-actions{display:flex;gap:6px;margin-top:8px}
+        .kanban-btn{flex:1;padding:5px 8px;border:none;border-radius:5px;font-size:.73em;font-weight:bold;cursor:pointer;transition:all .2s}
+        .kanban-btn-confirm{background:#27ae60;color:white} .kanban-btn-decline{background:#e74c3c;color:white} .kanban-btn-cancel{background:#e67e22;color:white}
+        .kanban-empty{text-align:center;color:#999;padding:25px;font-style:italic;font-size:.9em}
+        .booking-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}
+        .stat-card{background:white;border-radius:8px;padding:13px;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.08)}
+        .stat-card.pending{border-top:4px solid #f39c12} .stat-card.confirmed{border-top:4px solid #27ae60}
+        .stat-value{font-size:1.9em;font-weight:bold;margin:8px 0;color:#334024}
+        .admin-bar{display:flex;justify-content:space-between;align-items:center;background:#334024;color:#d9c1a9;padding:10px 16px;border-radius:10px;margin-bottom:18px;font-size:13px}
+        .logout-btn{background:#e74c3c;color:white;border:none;border-radius:6px;padding:5px 13px;font-size:12px;font-weight:bold;cursor:pointer}
+        .login-container{max-width:380px;margin:0 auto}
+        .kanban-filters{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+        .kanban-filter-input{flex:1;min-width:180px;padding:9px 12px;border:2px solid #334024;border-radius:8px;font-size:13px}
+        .kanban-filter-select{padding:9px 12px;border:2px solid #334024;border-radius:8px;font-size:13px;background:white;color:#334024;cursor:pointer}
+        .hidden{display:none}
+        @media(max-width:768px){body{padding:12px}.header{flex-direction:column;gap:12px}.kanban-container{grid-template-columns:1fr}.ai-chat{height:300px}}
     </style>
 </head>
 <body>
 
+<!-- INTRO -->
+<div id="intro-overlay">
+    <div class="chk-col L" id="chk-L"></div>
+    <div class="chk-col R" id="chk-R"></div>
+    <div id="intro-fallback">Ride Bookcut ✦</div>
+    <div id="intro-logo-wrap">
+        <img id="intro-logo-img" src="logo.jpg" alt="Ride Bookcut">
+        <svg id="wheel-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+            <g id="wspin-r">
+                <circle cx="28" cy="78" r="14" fill="none" stroke="#243318" stroke-width="1.2" opacity="0.55"/>
+                <line x1="28" y1="64" x2="28" y2="92" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
+                <line x1="14" y1="78" x2="42" y2="78" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
+                <line x1="18" y1="68" x2="38" y2="88" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
+                <line x1="38" y1="68" x2="18" y2="88" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
+            </g>
+            <g id="wspin-f">
+                <circle cx="72" cy="78" r="14" fill="none" stroke="#243318" stroke-width="1.2" opacity="0.55"/>
+                <line x1="72" y1="64" x2="72" y2="92" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
+                <line x1="58" y1="78" x2="86" y2="78" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
+                <line x1="62" y1="68" x2="82" y2="88" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
+                <line x1="82" y1="68" x2="62" y2="88" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
+            </g>
+        </svg>
+    </div>
+    <div id="intro-tagline">You book, I cut. No book, you cook.</div>
+    <button id="intro-skip" onclick="finishIntro()">Bỏ qua ↗</button>
+</div>
+
+<!-- APP -->
+<div id="app-body">
 <div class="header">
     <div class="header-left">
-        <div class="logo">
-            <img src="https://ridebookcut.github.io/booking-system/logo.jpg" onerror="this.style.display='none'" alt="Ride Bookcut">
-        </div>
-        <div>
-            <h1>Ride Bookcut</h1>
-            <p>Book or Cook · Barbershop Booking System</p>
-        </div>
+        <div class="logo"><img src="logo.jpg" onerror="this.style.display='none'" alt="Ride Bookcut"></div>
+        <div><h1>Ride Bookcut</h1><p>Book or Cook · Barbershop Booking System</p></div>
     </div>
     <div class="ai-badge">✦ AI-Powered Admin</div>
 </div>
@@ -265,15 +200,11 @@
     <button class="mode-btn" id="adminBtn" onclick="showAdminView()">Owner Panel</button>
 </div>
 
-<!-- CUSTOMER VIEW -->
 <div id="customerView">
     <div class="section">
         <h3>Book Your Appointment</h3>
         <div id="customerNotification"></div>
-        <div class="form-group">
-            <label for="selectedDate">Select Date:</label>
-            <input type="date" id="selectedDate" onchange="loadTimeSlots()">
-        </div>
+        <div class="form-group"><label for="selectedDate">Select Date:</label><input type="date" id="selectedDate" onchange="loadTimeSlots()"></div>
         <div id="timeSlots" class="time-slots"></div>
         <div id="bookingForm" class="hidden">
             <h3>Booking Details</h3>
@@ -286,9 +217,7 @@
     </div>
 </div>
 
-<!-- ADMIN VIEW -->
 <div id="adminView" class="hidden">
-
     <div class="section" id="adminLogin">
         <div class="login-container">
             <div style="text-align:center;font-size:2.5em;margin-bottom:10px">🔐</div>
@@ -299,22 +228,16 @@
             <button class="btn" onclick="adminLogin()" style="width:100%">Đăng nhập</button>
         </div>
     </div>
-
     <div id="adminPanel" class="hidden">
         <div class="admin-bar">
             <span>👤 Đã đăng nhập: <strong id="loggedInEmail"></strong></span>
             <button class="logout-btn" onclick="adminLogout()">Đăng xuất</button>
         </div>
-
-        <!-- AI ASSISTANT -->
         <div class="ai-panel">
             <div class="ai-panel-header">
                 <div class="ai-panel-title">
                     <div class="ai-icon">✦</div>
-                    <div>
-                        <div>Booking AI Assistant</div>
-                        <div style="font-size:0.75em;color:var(--ai-text-dim);font-weight:normal">Phân tích • Gợi ý • Tổng hợp lịch</div>
-                    </div>
+                    <div><div>Booking AI Assistant</div><div style="font-size:0.75em;color:var(--ai-text-dim);font-weight:normal">Phân tích • Gợi ý • Tổng hợp lịch</div></div>
                 </div>
                 <div class="ai-status"><div class="ai-dot"></div><span>Mistral AI</span></div>
             </div>
@@ -329,15 +252,7 @@
             <div class="ai-chat" id="aiChat">
                 <div class="chat-msg assistant">
                     <div class="msg-avatar ai-av">✦</div>
-                    <div class="msg-bubble">
-                        Xin chào! Tôi là <strong>Trợ lý AI Ride Bookcut</strong>. Tôi có thể giúp bạn:<br><br>
-                        • Tổng hợp & phân tích tình trạng booking<br>
-                        • Gợi ý confirm hoặc decline booking<br>
-                        • Phân tích khung giờ cao điểm<br>
-                        • Ước tính doanh thu<br>
-                        • Phát hiện booking bất thường<br><br>
-                        Hãy chọn quick action hoặc hỏi tôi bất cứ điều gì về lịch hôm nay!
-                    </div>
+                    <div class="msg-bubble">Xin chào! Tôi là <strong>Trợ lý AI Ride Bookcut</strong>. Tôi có thể giúp bạn:<br><br>• Tổng hợp & phân tích tình trạng booking<br>• Gợi ý confirm hoặc decline booking<br>• Phân tích khung giờ cao điểm<br>• Ước tính doanh thu<br>• Phát hiện booking bất thường<br><br>Hãy chọn quick action hoặc hỏi tôi bất cứ điều gì!</div>
                 </div>
             </div>
             <div class="ai-input-area">
@@ -345,8 +260,6 @@
                 <button id="aiSendBtn" onclick="sendAIMessage()">Gửi ↗</button>
             </div>
         </div>
-
-        <!-- DASHBOARD -->
         <div class="section">
             <h3>Booking Dashboard</h3>
             <div id="bookingStats" class="booking-stats"></div>
@@ -354,25 +267,14 @@
             <div class="kanban-filters">
                 <input type="text" id="kanbanSearch" placeholder="🔍 Tìm tên hoặc số điện thoại..." class="kanban-filter-input" onkeyup="filterKanban()">
                 <select id="kanbanDateFilter" class="kanban-filter-select" onchange="filterKanban()">
-                    <option value="">All Dates</option>
-                    <option value="today">Today</option>
-                    <option value="tomorrow">Tomorrow</option>
-                    <option value="week">This Week</option>
+                    <option value="">All Dates</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">This Week</option>
                 </select>
             </div>
             <div class="kanban-container">
-                <div class="kanban-column">
-                    <div class="kanban-header">⏳ Pending <span class="kanban-count" id="pending-count">0</span></div>
-                    <div class="kanban-cards" id="kanban-pending"></div>
-                </div>
-                <div class="kanban-column">
-                    <div class="kanban-header">✅ Confirmed <span class="kanban-count" id="confirmed-count">0</span></div>
-                    <div class="kanban-cards" id="kanban-confirmed"></div>
-                </div>
+                <div class="kanban-column"><div class="kanban-header">⏳ Pending <span class="kanban-count" id="pending-count">0</span></div><div class="kanban-cards" id="kanban-pending"></div></div>
+                <div class="kanban-column"><div class="kanban-header">✅ Confirmed <span class="kanban-count" id="confirmed-count">0</span></div><div class="kanban-cards" id="kanban-confirmed"></div></div>
             </div>
         </div>
-
-        <!-- DAY OFF -->
         <div class="section">
             <h3>Day Off Management</h3>
             <div id="dayOffNotification"></div>
@@ -380,18 +282,13 @@
             <button class="btn" onclick="toggleDayOff()">Toggle Day Off</button>
             <div id="dayOffList" style="margin-top:14px"></div>
         </div>
-
-        <!-- SYNC & SETTINGS -->
         <div class="section">
             <h3>Sync & Settings</h3>
             <div style="background:#e8f5e9;padding:13px;border-radius:8px;margin-bottom:14px;border-left:4px solid #27ae60;">
                 <h4 style="margin:0 0 8px;color:#1b5e20">⚡ Supabase Status</h4>
                 <p style="margin:0;font-size:13px;color:#1b5e20"><strong>Status:</strong> <span id="dbStatus">Connecting...</span></p>
             </div>
-            <div style="margin-bottom:12px;font-size:0.9em;color:#555">
-                <strong>Last Sync:</strong> <span id="lastSyncTime">Never</span> &nbsp;|&nbsp;
-                <strong>Stored Dates:</strong> <span id="storedDates">0</span>
-            </div>
+            <div style="margin-bottom:12px;font-size:0.9em;color:#555"><strong>Last Sync:</strong> <span id="lastSyncTime">Never</span> &nbsp;|&nbsp; <strong>Stored Dates:</strong> <span id="storedDates">0</span></div>
             <button class="btn" onclick="testConnection()" style="background:#2ecc71">Test Sync</button>
             <button class="btn" onclick="manualSync()" style="background:#3498db;margin-left:8px">Force Sync</button>
             <button class="btn" onclick="clearAllData()" style="background:#e74c3c;margin-left:8px">Clear Data</button>
@@ -399,606 +296,330 @@
         </div>
     </div>
 </div>
+</div>
 
 <script>
 // ============================================================
-// ✉️  EmailJS Config
+// INTRO ANIMATION
 // ============================================================
-const EMAILJS_PUBLIC_KEY  = 'oYiYurSHKpgD-7-o-';
-const EMAILJS_SERVICE_ID  = 'service_y30gvki';
-const EMAILJS_TEMPLATE_ID = 'template_vag0nc9';
-const emailJSReady = (EMAILJS_PUBLIC_KEY !== 'YOUR_PUBLIC_KEY');
-if (emailJSReady) emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+(function(){
+    const N=26;
+    ['chk-L','chk-R'].forEach((id,ci)=>{
+        const col=document.getElementById(id);
+        for(let i=0;i<N;i++){const d=document.createElement('div');d.className='chk-cell '+((i+ci)%2===0?'D':'W');col.appendChild(d);}
+    });
+    const overlay=document.getElementById('intro-overlay');
+    const logoWrap=document.getElementById('intro-logo-wrap');
+    const tagline=document.getElementById('intro-tagline');
+    const fallback=document.getElementById('intro-fallback');
+    const img=document.getElementById('intro-logo-img');
+    const wsR=document.getElementById('wspin-r');
+    const wsF=document.getElementById('wspin-f');
+    let ang=0,spinning=false,rafId;
+
+    function spinStep(){
+        if(!spinning)return;
+        ang+=2.5;
+        wsR.setAttribute('transform','rotate('+ang+',28,78)');
+        wsF.setAttribute('transform','rotate('+ang+',72,78)');
+        rafId=requestAnimationFrame(spinStep);
+    }
+
+    window.finishIntro=function(){
+        spinning=false;cancelAnimationFrame(rafId);
+        overlay.classList.add('fade-out');
+        setTimeout(()=>{
+            overlay.style.display='none';
+            const app=document.getElementById('app-body');
+            app.classList.add('visible');
+        },1000);
+    };
+
+    function onReady(){
+        fallback.style.display='none';
+        logoWrap.classList.add('show');
+        tagline.classList.add('show');
+        spinning=true;spinStep();
+        setTimeout(finishIntro,3500);
+    }
+
+    img.onload=onReady;
+    img.onerror=function(){
+        fallback.style.display='block';
+        tagline.classList.add('show');
+        setTimeout(finishIntro,2500);
+    };
+    if(img.complete&&img.naturalWidth>0)onReady();
+})();
 
 // ============================================================
-// ⚡ Supabase Config
+// CONFIG
 // ============================================================
-const SUPABASE_URL = 'https://ttvsurwihjahndeeoefm.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR0dnN1cndpaGphaG5kZWVvZWZtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MzEyNDEsImV4cCI6MjA5NDQwNzI0MX0.1uhUGDZAcaF_QAi4O3cWPbbUbd8njFP4etV9-4r0Otc';
+const EMAILJS_PUBLIC_KEY='oYiYurSHKpgD-7-o-';
+const EMAILJS_SERVICE_ID='service_y30gvki';
+const EMAILJS_TEMPLATE_ID='template_vag0nc9';
+const emailJSReady=(EMAILJS_PUBLIC_KEY!=='YOUR_PUBLIC_KEY');
+if(emailJSReady)emailjs.init({publicKey:EMAILJS_PUBLIC_KEY});
 
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const SUPABASE_URL='https://ttvsurwihjahndeeoefm.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR0dnN1cndpaGphaG5kZWVvZWZtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MzEyNDEsImV4cCI6MjA5NDQwNzI0MX0.1uhUGDZAcaF_QAi4O3cWPbbUbd8njFP4etV9-4r0Otc';
+const {createClient}=supabase;
+const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const WORKER_URL='https://little-smoke-5536.congkhanh12-em.workers.dev/';
+const STORAGE_KEY='rideBookcutBookings';
 
-// ============================================================
-// 🤖 Cloudflare Worker Proxy URL (Mistral AI)
-// ============================================================
-const WORKER_URL = 'https://little-smoke-5536.congkhanh12-em.workers.dev/';
+let bookingsData={},daysOffData=[],selectedDate='',selectedTime='';
+let isAdminLoggedIn=false,currentUser=null,aiChatHistory=[];
 
-const STORAGE_KEY = 'rideBookcutBookings';
-let bookingsData = {}, daysOffData = [];
-let selectedDate = '', selectedTime = '';
-let isAdminLoggedIn = false;
-let currentUser = null;
-let aiChatHistory = [];
+document.getElementById('dbStatus').textContent='Supabase Connected ✅';
+document.getElementById('dbStatus').style.color='#27ae60';
 
-// ============================================================
-// Init & Auth
-// ============================================================
-document.getElementById('dbStatus').textContent = 'Supabase Connected ✅';
-document.getElementById('dbStatus').style.color = '#27ae60';
-
-db.auth.onAuthStateChange((event, session) => {
-    if (session?.user) {
-        currentUser = session.user;
-        isAdminLoggedIn = true;
-        const emailEl = document.getElementById('loggedInEmail');
-        if (emailEl) emailEl.textContent = session.user.email;
-        if (!document.getElementById('adminView').classList.contains('hidden')) {
+db.auth.onAuthStateChange((event,session)=>{
+    if(session?.user){
+        currentUser=session.user;isAdminLoggedIn=true;
+        const el=document.getElementById('loggedInEmail');if(el)el.textContent=session.user.email;
+        if(!document.getElementById('adminView').classList.contains('hidden')){
             document.getElementById('adminLogin').classList.add('hidden');
             document.getElementById('adminPanel').classList.remove('hidden');
-            loadFromStorage().then(() => { loadAdminBookings(); loadDayOffList(); updateDisplay(); });
+            loadFromStorage().then(()=>{loadAdminBookings();loadDayOffList();updateDisplay();});
         }
-    } else {
-        isAdminLoggedIn = false;
-        currentUser = null;
-    }
+    }else{isAdminLoggedIn=false;currentUser=null;}
 });
 
-function showNotification(id, msg, type='info') {
-    const el = document.getElementById(id);
-    if (el) { el.innerHTML = `<div class="notification ${type}">${msg}</div>`; setTimeout(() => el.innerHTML='', 5000); }
+function showNotification(id,msg,type='info'){
+    const el=document.getElementById(id);
+    if(el){el.innerHTML=`<div class="notification ${type}">${msg}</div>`;setTimeout(()=>el.innerHTML='',5000);}
 }
 
-window.onload = async function() {
-    const nowVN = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
-    if (nowVN.getHours() >= 19) nowVN.setDate(nowVN.getDate() + 1);
-    const d = nowVN.getFullYear() + '-' + String(nowVN.getMonth()+1).padStart(2,'0') + '-' + String(nowVN.getDate()).padStart(2,'0');
-    document.getElementById('selectedDate').value = d;
-    document.getElementById('selectedDate').min = new Date().toISOString().split('T')[0];
-    selectedDate = d;
-    await loadFromStorage();
-    loadTimeSlots();
+window.onload=async function(){
+    const nowVN=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));
+    if(nowVN.getHours()>=19)nowVN.setDate(nowVN.getDate()+1);
+    const d=nowVN.getFullYear()+'-'+String(nowVN.getMonth()+1).padStart(2,'0')+'-'+String(nowVN.getDate()).padStart(2,'0');
+    document.getElementById('selectedDate').value=d;
+    document.getElementById('selectedDate').min=new Date().toISOString().split('T')[0];
+    selectedDate=d;
+    await loadFromStorage();loadTimeSlots();
 };
 
-// ============================================================
-// Storage — Supabase
-// ============================================================
-async function loadFromStorage() {
-    try {
-        const { data: bData, error: bErr } = await db.from('bookings').select('*');
-        if (bErr) throw bErr;
-        bookingsData = {};
-        (bData || []).forEach(b => {
-            if (!bookingsData[b.date]) bookingsData[b.date] = {};
-            bookingsData[b.date][b.time] = {
-                id: b.id, date: b.date, time: b.time,
-                customerName: b.customer_name, customerPhone: b.customer_phone,
-                serviceRequest: b.service_request, status: b.status, timestamp: b.timestamp
-            };
-        });
-        const { data: dData, error: dErr } = await db.from('days_off').select('date');
-        if (dErr) throw dErr;
-        daysOffData = (dData || []).map(r => r.date);
-        saveToLocalStorage();
-    } catch(e) {
-        console.warn('Supabase load failed, using localStorage:', e.message);
-        loadFromLocalStorage();
-    }
+async function loadFromStorage(){
+    try{
+        const{data:bData,error:bErr}=await db.from('bookings').select('*');if(bErr)throw bErr;
+        bookingsData={};
+        (bData||[]).forEach(b=>{if(!bookingsData[b.date])bookingsData[b.date]={};bookingsData[b.date][b.time]={id:b.id,date:b.date,time:b.time,customerName:b.customer_name,customerPhone:b.customer_phone,serviceRequest:b.service_request,status:b.status,timestamp:b.timestamp};});
+        const{data:dData,error:dErr}=await db.from('days_off').select('date');if(dErr)throw dErr;
+        daysOffData=(dData||[]).map(r=>r.date);saveToLocalStorage();
+    }catch(e){console.warn('Supabase load failed:',e.message);loadFromLocalStorage();}
 }
 
-function loadFromLocalStorage() {
-    const s = localStorage.getItem(STORAGE_KEY);
-    if (s) bookingsData = JSON.parse(s);
-    const d = localStorage.getItem(STORAGE_KEY + '_daysoff');
-    if (d) daysOffData = JSON.parse(d);
+function loadFromLocalStorage(){
+    const s=localStorage.getItem(STORAGE_KEY);if(s)bookingsData=JSON.parse(s);
+    const d=localStorage.getItem(STORAGE_KEY+'_daysoff');if(d)daysOffData=JSON.parse(d);
 }
 
-async function saveBookingToSupabase(booking) {
-    const { error } = await db.from('bookings').upsert({
-        id: booking.id, date: booking.date, time: booking.time,
-        customer_name: booking.customerName, customer_phone: booking.customerPhone,
-        service_request: booking.serviceRequest, status: booking.status, timestamp: booking.timestamp
-    }, { onConflict: 'id' });
-    if (error) throw error;
+async function saveBookingToSupabase(b){
+    const{error}=await db.from('bookings').upsert({id:b.id,date:b.date,time:b.time,customer_name:b.customerName,customer_phone:b.customerPhone,service_request:b.serviceRequest,status:b.status,timestamp:b.timestamp},{onConflict:'id'});
+    if(error)throw error;
+}
+async function deleteBookingFromSupabase(id){const{error}=await db.from('bookings').delete().eq('id',id);if(error)throw error;}
+async function updateBookingStatusInSupabase(id,s){const{error}=await db.from('bookings').update({status:s}).eq('id',id);if(error)throw error;}
+
+function saveToLocalStorage(){localStorage.setItem(STORAGE_KEY,JSON.stringify(bookingsData));localStorage.setItem(STORAGE_KEY+'_daysoff',JSON.stringify(daysOffData));}
+
+function updateDisplay(){
+    const el=document.getElementById('storedDates'),tEl=document.getElementById('lastSyncTime');
+    if(el)el.textContent=Object.keys(bookingsData).length;if(tEl)tEl.textContent=new Date().toLocaleTimeString();
+    if(isAdminLoggedIn)loadAdminBookings();
 }
 
-async function deleteBookingFromSupabase(bookingId) {
-    const { error } = await db.from('bookings').delete().eq('id', bookingId);
-    if (error) throw error;
-}
+function generateTimeSlots(){const s=[];for(let h=9;h<19;h++)for(let m=0;m<60;m+=30)s.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);return s;}
 
-async function updateBookingStatusInSupabase(bookingId, newStatus) {
-    const { error } = await db.from('bookings').update({ status: newStatus }).eq('id', bookingId);
-    if (error) throw error;
-}
-
-function saveToLocalStorage() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(bookingsData));
-    localStorage.setItem(STORAGE_KEY + '_daysoff', JSON.stringify(daysOffData));
-}
-
-function updateDisplay() {
-    const el = document.getElementById('storedDates');
-    const timeEl = document.getElementById('lastSyncTime');
-    if (el) el.textContent = Object.keys(bookingsData).length;
-    if (timeEl) timeEl.textContent = new Date().toLocaleTimeString();
-    if (isAdminLoggedIn) loadAdminBookings();
-}
-
-// ============================================================
-// Time Slots
-// ============================================================
-function generateTimeSlots() {
-    const slots = [];
-    for (let h = 9; h < 19; h++) for (let m = 0; m < 60; m += 30)
-        slots.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
-    return slots;
-}
-
-function loadTimeSlots() {
-    selectedDate = document.getElementById('selectedDate').value;
-    if (!selectedDate) return;
-    const container = document.getElementById('timeSlots');
-    if (!container) return;
-    container.innerHTML = '';
-    if (daysOffData.includes(selectedDate)) {
-        container.innerHTML = '<div style="text-align:center;padding:35px;color:#e74c3c;font-weight:bold;font-size:1.1em">🚫 DAY OFF - No bookings available</div>';
-        return;
-    }
-    const dateBookings = bookingsData[selectedDate] || {};
-    generateTimeSlots().forEach(time => {
-        const slot = document.createElement('div');
-        slot.className = 'time-slot';
-        slot.textContent = time;
-        const booking = dateBookings[time];
-        if (booking) {
-            if (booking.status === 'pending') { slot.className += ' pending'; slot.innerHTML = `${time}<br><small>Pending</small>`; }
-            else if (booking.status === 'confirmed') { slot.className += ' confirmed'; slot.innerHTML = `${time}<br><strong>BOOKED</strong><br><small>${booking.customerName}</small>`; }
-        } else {
-            const nowVN = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
-            const todayVN = nowVN.getFullYear() + '-' + String(nowVN.getMonth()+1).padStart(2,'0') + '-' + String(nowVN.getDate()).padStart(2,'0');
-            slot.className += ' available';
-            if (selectedDate === todayVN) {
-                const [hh, mm] = time.split(':').map(Number);
-                if (hh*60+mm >= nowVN.getHours()*60+nowVN.getMinutes()) slot.onclick = () => selectTimeSlot(time, slot);
-                else { slot.style.opacity='0.4'; slot.style.cursor='not-allowed'; }
-            } else { slot.onclick = () => selectTimeSlot(time, slot); }
+function loadTimeSlots(){
+    selectedDate=document.getElementById('selectedDate').value;if(!selectedDate)return;
+    const c=document.getElementById('timeSlots');if(!c)return;c.innerHTML='';
+    if(daysOffData.includes(selectedDate)){c.innerHTML='<div style="text-align:center;padding:35px;color:#e74c3c;font-weight:bold;font-size:1.1em">🚫 DAY OFF - No bookings available</div>';return;}
+    const db2=bookingsData[selectedDate]||{};
+    generateTimeSlots().forEach(time=>{
+        const slot=document.createElement('div');slot.className='time-slot';slot.textContent=time;
+        const booking=db2[time];
+        if(booking){
+            if(booking.status==='pending'){slot.className+=' pending';slot.innerHTML=`${time}<br><small>Pending</small>`;}
+            else if(booking.status==='confirmed'){slot.className+=' confirmed';slot.innerHTML=`${time}<br><strong>BOOKED</strong><br><small>${booking.customerName}</small>`;}
+        }else{
+            const nowVN=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));
+            const todayVN=nowVN.getFullYear()+'-'+String(nowVN.getMonth()+1).padStart(2,'0')+'-'+String(nowVN.getDate()).padStart(2,'0');
+            slot.className+=' available';
+            if(selectedDate===todayVN){const[hh,mm]=time.split(':').map(Number);if(hh*60+mm>=nowVN.getHours()*60+nowVN.getMinutes())slot.onclick=()=>selectTimeSlot(time,slot);else{slot.style.opacity='0.4';slot.style.cursor='not-allowed';}}
+            else slot.onclick=()=>selectTimeSlot(time,slot);
         }
-        container.appendChild(slot);
+        c.appendChild(slot);
     });
 }
 
-function selectTimeSlot(time, el) {
-    document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
-    el.classList.add('selected');
-    selectedTime = time;
-    document.getElementById('bookingForm').classList.remove('hidden');
-}
+function selectTimeSlot(time,el){document.querySelectorAll('.time-slot').forEach(s=>s.classList.remove('selected'));el.classList.add('selected');selectedTime=time;document.getElementById('bookingForm').classList.remove('hidden');}
 
-// ============================================================
-// Booking Submit
-// ============================================================
-async function submitBooking() {
-    const name = document.getElementById('customerName').value.trim();
-    const phone = document.getElementById('customerPhone').value.trim();
-    const service = document.getElementById('serviceRequest').value.trim();
-    if (!name || !phone || !service || !selectedTime) { showNotification('customerNotification','⚠️ Please fill in all fields and select a time slot.','error'); return; }
-    if (daysOffData.includes(selectedDate)) { showNotification('customerNotification','🚫 Sorry, this date is marked as day off.','error'); return; }
-
-    const booking = {
-        id: 'BK'+Date.now(), date: selectedDate, time: selectedTime,
-        customerName: name, customerPhone: phone, serviceRequest: service,
-        status: 'pending', timestamp: new Date().toISOString()
-    };
-
-    if (!bookingsData[selectedDate]) bookingsData[selectedDate] = {};
-    bookingsData[selectedDate][selectedTime] = booking;
-
-    try {
-        await saveBookingToSupabase(booking);
-    } catch(e) {
-        console.warn('Supabase save failed:', e.message);
-    }
+async function submitBooking(){
+    const name=document.getElementById('customerName').value.trim();
+    const phone=document.getElementById('customerPhone').value.trim();
+    const service=document.getElementById('serviceRequest').value.trim();
+    if(!name||!phone||!service||!selectedTime){showNotification('customerNotification','⚠️ Please fill in all fields and select a time slot.','error');return;}
+    if(daysOffData.includes(selectedDate)){showNotification('customerNotification','🚫 Sorry, this date is marked as day off.','error');return;}
+    const booking={id:'BK'+Date.now(),date:selectedDate,time:selectedTime,customerName:name,customerPhone:phone,serviceRequest:service,status:'pending',timestamp:new Date().toISOString()};
+    if(!bookingsData[selectedDate])bookingsData[selectedDate]={};
+    bookingsData[selectedDate][selectedTime]=booking;
+    try{await saveBookingToSupabase(booking);}catch(e){console.warn('Save failed:',e.message);}
     saveToLocalStorage();
-
-    if (emailJSReady) {
-        try {
-            await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-                booking_id: booking.id, customer_name: booking.customerName,
-                customer_phone: booking.customerPhone, service_request: booking.serviceRequest,
-                booking_date: booking.date, booking_time: booking.time
-            });
-        } catch(e) {}
-    }
-
-    document.getElementById('customerName').value = '';
-    document.getElementById('customerPhone').value = '';
-    document.getElementById('serviceRequest').value = '';
-    document.getElementById('bookingForm').classList.add('hidden');
-    loadTimeSlots();
+    if(emailJSReady){try{await emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_TEMPLATE_ID,{booking_id:booking.id,customer_name:booking.customerName,customer_phone:booking.customerPhone,service_request:booking.serviceRequest,booking_date:booking.date,booking_time:booking.time});}catch(e){}}
+    document.getElementById('customerName').value='';document.getElementById('customerPhone').value='';document.getElementById('serviceRequest').value='';
+    document.getElementById('bookingForm').classList.add('hidden');loadTimeSlots();
     showNotification('customerNotification','✅ Booking submitted! Status: PENDING — waiting for owner confirmation.','success');
 }
 
-function cancelCustomerBooking() {
-    document.getElementById('bookingForm').classList.add('hidden');
-    document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
-    selectedTime = '';
+function cancelCustomerBooking(){document.getElementById('bookingForm').classList.add('hidden');document.querySelectorAll('.time-slot').forEach(s=>s.classList.remove('selected'));selectedTime='';}
+
+function showCustomerView(){document.getElementById('customerView').classList.remove('hidden');document.getElementById('adminView').classList.add('hidden');document.getElementById('customerBtn').classList.add('active');document.getElementById('adminBtn').classList.remove('active');loadTimeSlots();}
+
+function showAdminView(){
+    document.getElementById('customerView').classList.add('hidden');document.getElementById('adminView').classList.remove('hidden');
+    document.getElementById('customerBtn').classList.remove('active');document.getElementById('adminBtn').classList.add('active');
+    if(isAdminLoggedIn){document.getElementById('adminLogin').classList.add('hidden');document.getElementById('adminPanel').classList.remove('hidden');loadAdminBookings();loadDayOffList();}
+    else{document.getElementById('adminLogin').classList.remove('hidden');document.getElementById('adminPanel').classList.add('hidden');}
 }
 
-// ============================================================
-// View Switching
-// ============================================================
-function showCustomerView() {
-    document.getElementById('customerView').classList.remove('hidden');
-    document.getElementById('adminView').classList.add('hidden');
-    document.getElementById('customerBtn').classList.add('active');
-    document.getElementById('adminBtn').classList.remove('active');
-    loadTimeSlots();
-}
-
-function showAdminView() {
-    document.getElementById('customerView').classList.add('hidden');
-    document.getElementById('adminView').classList.remove('hidden');
-    document.getElementById('customerBtn').classList.remove('active');
-    document.getElementById('adminBtn').classList.add('active');
-    if (isAdminLoggedIn) {
-        document.getElementById('adminLogin').classList.add('hidden');
-        document.getElementById('adminPanel').classList.remove('hidden');
-        loadAdminBookings(); loadDayOffList();
-    } else {
-        document.getElementById('adminLogin').classList.remove('hidden');
-        document.getElementById('adminPanel').classList.add('hidden');
-    }
-}
-
-// ============================================================
-// Auth
-// ============================================================
-async function adminLogin() {
-    const email = document.getElementById('adminEmail').value.trim();
-    const password = document.getElementById('adminPasswordField').value.trim();
-    if (!email || !password) { showNotification('adminNotification','⚠️ Vui lòng nhập email và mật khẩu.','error'); return; }
-    try {
-        const { data, error } = await db.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        currentUser = data.user;
-        isAdminLoggedIn = true;
-        document.getElementById('loggedInEmail').textContent = email;
-        document.getElementById('adminPasswordField').value = '';
-        document.getElementById('adminLogin').classList.add('hidden');
-        document.getElementById('adminPanel').classList.remove('hidden');
-        await loadFromStorage();
-        loadAdminBookings(); loadDayOffList(); updateDisplay();
+async function adminLogin(){
+    const email=document.getElementById('adminEmail').value.trim();const password=document.getElementById('adminPasswordField').value.trim();
+    if(!email||!password){showNotification('adminNotification','⚠️ Vui lòng nhập email và mật khẩu.','error');return;}
+    try{
+        const{data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
+        currentUser=data.user;isAdminLoggedIn=true;
+        document.getElementById('loggedInEmail').textContent=email;document.getElementById('adminPasswordField').value='';
+        document.getElementById('adminLogin').classList.add('hidden');document.getElementById('adminPanel').classList.remove('hidden');
+        await loadFromStorage();loadAdminBookings();loadDayOffList();updateDisplay();
         showNotification('adminPanelNotification','✅ Đăng nhập thành công!','success');
-    } catch(e) {
-        showNotification('adminNotification','❌ Email hoặc mật khẩu không đúng.','error');
-        document.getElementById('adminPasswordField').value = '';
-    }
+    }catch(e){showNotification('adminNotification','❌ Email hoặc mật khẩu không đúng.','error');document.getElementById('adminPasswordField').value='';}
 }
 
-async function adminLogout() {
-    await db.auth.signOut();
-    isAdminLoggedIn = false; currentUser = null; aiChatHistory = [];
-    document.getElementById('adminPanel').classList.add('hidden');
-    document.getElementById('adminLogin').classList.remove('hidden');
-    showCustomerView();
+async function adminLogout(){await db.auth.signOut();isAdminLoggedIn=false;currentUser=null;aiChatHistory=[];document.getElementById('adminPanel').classList.add('hidden');document.getElementById('adminLogin').classList.remove('hidden');showCustomerView();}
+
+function loadAdminBookings(){
+    const all=[];Object.keys(bookingsData).forEach(date=>{Object.keys(bookingsData[date]||{}).forEach(time=>{if(bookingsData[date][time])all.push(bookingsData[date][time]);});});
+    const pending=all.filter(b=>b.status==='pending');const confirmed=all.filter(b=>b.status==='confirmed');
+    [pending,confirmed].forEach(arr=>arr.sort((a,b)=>new Date(a.date+' '+a.time)-new Date(b.date+' '+b.time)));
+    const sEl=document.getElementById('bookingStats');
+    if(sEl)sEl.innerHTML=`<div class="stat-card pending"><div>PENDING</div><div class="stat-value">${pending.length}</div><div>Bookings</div></div><div class="stat-card confirmed"><div>CONFIRMED</div><div class="stat-value">${confirmed.length}</div><div>Bookings</div></div>`;
+    renderKanban('kanban-pending',pending,'pending');renderKanban('kanban-confirmed',confirmed,'confirmed');
+    document.getElementById('pending-count').textContent=pending.length;document.getElementById('confirmed-count').textContent=confirmed.length;
 }
 
-// ============================================================
-// Admin Bookings
-// ============================================================
-function loadAdminBookings() {
-    const all = [];
-    Object.keys(bookingsData).forEach(date => {
-        Object.keys(bookingsData[date] || {}).forEach(time => {
-            if (bookingsData[date][time]) all.push(bookingsData[date][time]);
-        });
-    });
-    const pending = all.filter(b => b.status === 'pending');
-    const confirmed = all.filter(b => b.status === 'confirmed');
-    [pending, confirmed].forEach(arr => arr.sort((a,b) => new Date(a.date+' '+a.time) - new Date(b.date+' '+b.time)));
-    const statsEl = document.getElementById('bookingStats');
-    if (statsEl) statsEl.innerHTML = `
-        <div class="stat-card pending"><div>PENDING</div><div class="stat-value">${pending.length}</div><div>Bookings</div></div>
-        <div class="stat-card confirmed"><div>CONFIRMED</div><div class="stat-value">${confirmed.length}</div><div>Bookings</div></div>
-    `;
-    renderKanban('kanban-pending', pending, 'pending');
-    renderKanban('kanban-confirmed', confirmed, 'confirmed');
-    document.getElementById('pending-count').textContent = pending.length;
-    document.getElementById('confirmed-count').textContent = confirmed.length;
-}
-
-function renderKanban(id, bookings, status) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (!bookings.length) { el.innerHTML = '<div class="kanban-empty">No bookings</div>'; return; }
-    el.innerHTML = bookings.map(b => {
-        const ds = new Date(b.date+'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' });
+function renderKanban(id,bookings,status){
+    const el=document.getElementById(id);if(!el)return;
+    if(!bookings.length){el.innerHTML='<div class="kanban-empty">No bookings</div>';return;}
+    el.innerHTML=bookings.map(b=>{
+        const ds=new Date(b.date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
         return `<div class="kanban-card ${status}" data-booking-id="${b.id}" data-booking-date="${b.date}" data-search-text="${b.customerName.toLowerCase()} ${b.customerPhone.toLowerCase()} ${b.date}">
             <div class="kanban-card-header"><span class="kanban-card-name">${b.customerName}</span><span class="kanban-card-date">${ds}</span></div>
             <div class="kanban-card-details">📞 ${b.customerPhone}<br>⏰ ${b.time}<br>✂️ ${b.serviceRequest}</div>
             <div class="kanban-card-actions">
-                ${status==='pending' ? `<button class="kanban-btn kanban-btn-confirm" onclick="confirmBooking('${b.id}')">✅ Confirm</button><button class="kanban-btn kanban-btn-decline" onclick="declineBooking('${b.id}')">❌ Decline</button>` : ''}
-                ${status==='confirmed' ? `<button class="kanban-btn kanban-btn-cancel" onclick="cancelConfirmedBooking('${b.id}')">Huỷ</button>` : ''}
-            </div>
-        </div>`;
+                ${status==='pending'?`<button class="kanban-btn kanban-btn-confirm" onclick="confirmBooking('${b.id}')">✅ Confirm</button><button class="kanban-btn kanban-btn-decline" onclick="declineBooking('${b.id}')">❌ Decline</button>`:''}
+                ${status==='confirmed'?`<button class="kanban-btn kanban-btn-cancel" onclick="cancelConfirmedBooking('${b.id}')">Huỷ</button>`:''}
+            </div></div>`;
     }).join('');
 }
 
-function filterKanban() {
-    const q = document.getElementById('kanbanSearch')?.value.toLowerCase() || '';
-    const df = document.getElementById('kanbanDateFilter')?.value || '';
-    const today = new Date(); today.setHours(0,0,0,0);
-    const todayStr = today.toISOString().split('T')[0];
-    document.querySelectorAll('.kanban-card').forEach(card => {
-        const st = card.getAttribute('data-search-text') || '';
-        const bd = card.getAttribute('data-booking-date') || '';
-        let ms = !q || st.includes(q);
-        let md = true;
-        if (df==='today') md = bd===todayStr;
-        else if (df==='tomorrow') { const t=new Date(today); t.setDate(t.getDate()+1); md=bd===t.toISOString().split('T')[0]; }
-        else if (df==='week') { const w=new Date(today); w.setDate(w.getDate()+7); const bdo=new Date(bd+'T00:00:00'); md=bdo>=today&&bdo<=w; }
-        card.style.display = (ms&&md)?'block':'none';
+function filterKanban(){
+    const q=document.getElementById('kanbanSearch')?.value.toLowerCase()||'';const df=document.getElementById('kanbanDateFilter')?.value||'';
+    const today=new Date();today.setHours(0,0,0,0);const todayStr=today.toISOString().split('T')[0];
+    document.querySelectorAll('.kanban-card').forEach(card=>{
+        const st=card.getAttribute('data-search-text')||'';const bd=card.getAttribute('data-booking-date')||'';
+        let ms=!q||st.includes(q),md=true;
+        if(df==='today')md=bd===todayStr;
+        else if(df==='tomorrow'){const t=new Date(today);t.setDate(t.getDate()+1);md=bd===t.toISOString().split('T')[0];}
+        else if(df==='week'){const w=new Date(today);w.setDate(w.getDate()+7);const bdo=new Date(bd+'T00:00:00');md=bdo>=today&&bdo<=w;}
+        card.style.display=(ms&&md)?'block':'none';
     });
 }
 
-function confirmBooking(id) { updateBookingStatus(id,'confirmed'); }
-function declineBooking(id) { updateBookingStatus(id,'declined'); }
-function cancelConfirmedBooking(id) { if(confirm('⚠️ Bạn chắc chắn muốn huỷ booking này không?')) updateBookingStatus(id,'cancelled'); }
+function confirmBooking(id){updateBookingStatus(id,'confirmed');}
+function declineBooking(id){updateBookingStatus(id,'declined');}
+function cancelConfirmedBooking(id){if(confirm('⚠️ Bạn chắc chắn muốn huỷ booking này không?'))updateBookingStatus(id,'cancelled');}
 
-async function updateBookingStatus(bookingId, newStatus) {
-    let found = false;
-    let foundDate, foundTime;
-    Object.keys(bookingsData).forEach(date => {
-        Object.keys(bookingsData[date]||{}).forEach(time => {
-            const b = bookingsData[date][time];
-            if (!b || b.id !== bookingId) return;
-            found = true; foundDate = date; foundTime = time;
-        });
-    });
-    if (!found) return;
-
-    try {
-        if (newStatus==='declined' || newStatus==='cancelled') {
-            await deleteBookingFromSupabase(bookingId);
-            delete bookingsData[foundDate][foundTime];
-        } else {
-            await updateBookingStatusInSupabase(bookingId, newStatus);
-            bookingsData[foundDate][foundTime].status = newStatus;
-        }
-    } catch(e) {
-        console.warn('Supabase update failed:', e.message);
-        if (newStatus==='declined' || newStatus==='cancelled') {
-            delete bookingsData[foundDate][foundTime];
-        } else {
-            bookingsData[foundDate][foundTime].status = newStatus;
-        }
-    }
-
-    saveToLocalStorage();
-    loadAdminBookings(); loadTimeSlots();
-    const msg = newStatus==='confirmed'?'confirmed ✅':newStatus==='cancelled'?'cancelled':'declined ❌';
+async function updateBookingStatus(bookingId,newStatus){
+    let found=false,foundDate,foundTime;
+    Object.keys(bookingsData).forEach(date=>{Object.keys(bookingsData[date]||{}).forEach(time=>{const b=bookingsData[date][time];if(!b||b.id!==bookingId)return;found=true;foundDate=date;foundTime=time;});});
+    if(!found)return;
+    try{
+        if(newStatus==='declined'||newStatus==='cancelled'){await deleteBookingFromSupabase(bookingId);delete bookingsData[foundDate][foundTime];}
+        else{await updateBookingStatusInSupabase(bookingId,newStatus);bookingsData[foundDate][foundTime].status=newStatus;}
+    }catch(e){console.warn('Update failed:',e.message);if(newStatus==='declined'||newStatus==='cancelled')delete bookingsData[foundDate][foundTime];else bookingsData[foundDate][foundTime].status=newStatus;}
+    saveToLocalStorage();loadAdminBookings();loadTimeSlots();
+    const msg=newStatus==='confirmed'?'confirmed ✅':newStatus==='cancelled'?'cancelled':'declined ❌';
     showNotification('adminPanelNotification',`Booking ${msg}!`,'success');
 }
 
-// ============================================================
-// Day Off
-// ============================================================
-async function toggleDayOff() {
-    const d = document.getElementById('dayOffDate').value;
-    if (!d) { showNotification('dayOffNotification','⚠️ Please select a date first.','error'); return; }
-    const idx = daysOffData.indexOf(d);
-    try {
-        if (idx===-1) {
-            daysOffData.push(d);
-            await db.from('days_off').insert({ date: d });
-            // Remove any bookings on that day
-            if (bookingsData[d]) {
-                const bookingIds = Object.values(bookingsData[d]).map(b => b.id);
-                for (const id of bookingIds) await deleteBookingFromSupabase(id);
-                delete bookingsData[d];
-            }
-            showNotification('dayOffNotification','🚫 Day marked as OFF!','success');
-        } else {
-            daysOffData.splice(idx,1);
-            await db.from('days_off').delete().eq('date', d);
-            showNotification('dayOffNotification','✅ Day off removed!','success');
-        }
-    } catch(e) {
-        console.warn('Day off sync failed:', e.message);
-    }
-    saveToLocalStorage();
-    document.getElementById('dayOffDate').value = '';
-    loadDayOffList(); loadTimeSlots();
+async function toggleDayOff(){
+    const d=document.getElementById('dayOffDate').value;
+    if(!d){showNotification('dayOffNotification','⚠️ Please select a date first.','error');return;}
+    const idx=daysOffData.indexOf(d);
+    try{
+        if(idx===-1){daysOffData.push(d);await db.from('days_off').insert({date:d});if(bookingsData[d]){const ids=Object.values(bookingsData[d]).map(b=>b.id);for(const id of ids)await deleteBookingFromSupabase(id);delete bookingsData[d];}showNotification('dayOffNotification','🚫 Day marked as OFF!','success');}
+        else{daysOffData.splice(idx,1);await db.from('days_off').delete().eq('date',d);showNotification('dayOffNotification','✅ Day off removed!','success');}
+    }catch(e){console.warn('Day off sync failed:',e.message);}
+    saveToLocalStorage();document.getElementById('dayOffDate').value='';loadDayOffList();loadTimeSlots();
 }
 
-function loadDayOffList() {
-    const el = document.getElementById('dayOffList');
-    if (!el) return;
-    if (!daysOffData.length) { el.innerHTML = '<p style="color:#666;font-style:italic">No days off scheduled.</p>'; return; }
-    el.innerHTML = '<h4>Scheduled Days Off:</h4>' + [...daysOffData].sort().map(date => {
-        const s = new Date(date+'T00:00:00').toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
-        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;margin:5px 0;background:#f8f9fa;border-radius:5px;border-left:4px solid #e74c3c">
-            <span>🚫 ${s}</span>
-            <button class="btn" style="padding:5px 10px;font-size:12px;background:#dc3545" onclick="removeDayOff('${date}')">Remove</button>
-        </div>`;
+function loadDayOffList(){
+    const el=document.getElementById('dayOffList');if(!el)return;
+    if(!daysOffData.length){el.innerHTML='<p style="color:#666;font-style:italic">No days off scheduled.</p>';return;}
+    el.innerHTML='<h4>Scheduled Days Off:</h4>'+[...daysOffData].sort().map(date=>{
+        const s=new Date(date+'T00:00:00').toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;margin:5px 0;background:#f8f9fa;border-radius:5px;border-left:4px solid #e74c3c"><span>🚫 ${s}</span><button class="btn" style="padding:5px 10px;font-size:12px;background:#dc3545" onclick="removeDayOff('${date}')">Remove</button></div>`;
     }).join('');
 }
 
-async function removeDayOff(date) {
-    const idx = daysOffData.indexOf(date);
-    if (idx>-1) {
-        daysOffData.splice(idx,1);
-        try { await db.from('days_off').delete().eq('date', date); } catch(e) {}
-        saveToLocalStorage();
-        showNotification('dayOffNotification','✅ Day off removed!','success');
-        loadDayOffList(); loadTimeSlots();
-    }
+async function removeDayOff(date){const idx=daysOffData.indexOf(date);if(idx>-1){daysOffData.splice(idx,1);try{await db.from('days_off').delete().eq('date',date);}catch(e){}saveToLocalStorage();showNotification('dayOffNotification','✅ Day off removed!','success');loadDayOffList();loadTimeSlots();}}
+
+async function testConnection(){try{const{error}=await db.from('bookings').select('id').limit(1);if(error)throw error;showNotification('sheetsNotification','✅ Supabase connection successful!','success');}catch(e){showNotification('sheetsNotification','❌ Supabase error: '+e.message,'error');}}
+async function manualSync(){await loadFromStorage();loadTimeSlots();if(isAdminLoggedIn){loadAdminBookings();loadDayOffList();}updateDisplay();showNotification('sheetsNotification','✅ Manual sync completed!','success');}
+async function clearAllData(){if(!confirm('⚠️ Bạn chắc chắn muốn xóa TẤT CẢ dữ liệu? Không thể hoàn tác!'))return;try{await db.from('bookings').delete().neq('id','');await db.from('days_off').delete().neq('date','');bookingsData={};daysOffData=[];saveToLocalStorage();showNotification('sheetsNotification','✅ All data cleared!','success');}catch(e){showNotification('sheetsNotification','❌ Error: '+e.message,'error');}loadTimeSlots();if(isAdminLoggedIn){loadAdminBookings();loadDayOffList();}updateDisplay();}
+
+function buildBookingContext(){
+    const all=[];Object.keys(bookingsData).forEach(date=>{Object.keys(bookingsData[date]||{}).forEach(time=>{const b=bookingsData[date][time];if(b)all.push(b);});});
+    const pending=all.filter(b=>b.status==='pending');const confirmed=all.filter(b=>b.status==='confirmed');
+    const nowVN=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));
+    const todayStr=nowVN.getFullYear()+'-'+String(nowVN.getMonth()+1).padStart(2,'0')+'-'+String(nowVN.getDate()).padStart(2,'0');
+    const todayBookings=all.filter(b=>b.date===todayStr);
+    const hc={};all.forEach(b=>{const h=b.time.split(':')[0];hc[h]=(hc[h]||0)+1;});
+    return `=== RIDE BOOKCUT ===\nHôm nay: ${todayStr}\nTổng: ${all.length} | Pending: ${pending.length} | Confirmed: ${confirmed.length}\nNgày nghỉ: ${daysOffData.join(', ')||'Không có'}\n\nBOOKING HÔM NAY:\n${todayBookings.length===0?'Không có.':todayBookings.map(b=>`  ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest} | ${b.status.toUpperCase()}`).join('\n')}\n\nPENDING:\n${pending.length===0?'Không có.':pending.map(b=>`  [${b.id}] ${b.date} ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest}`).join('\n')}\n\nCONFIRMED:\n${confirmed.length===0?'Không có.':confirmed.map(b=>`  ${b.date} ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest}`).join('\n')}\n\nGIỜ CAO ĐIỂM:\n${Object.entries(hc).sort((a,b)=>b[1]-a[1]).map(([h,c])=>`  ${h}:00: ${c} booking`).join('\n')||'  Chưa đủ dữ liệu'}\n=== HẾT ===`;
 }
 
-// ============================================================
-// Sync Controls
-// ============================================================
-async function testConnection() {
-    try {
-        const { error } = await db.from('bookings').select('id').limit(1);
-        if (error) throw error;
-        showNotification('sheetsNotification','✅ Supabase connection successful!','success');
-    } catch(e) {
-        showNotification('sheetsNotification','❌ Supabase error: ' + e.message,'error');
-    }
+function appendChatMsg(role,content){
+    const chat=document.getElementById('aiChat');const div=document.createElement('div');div.className=`chat-msg ${role}`;
+    const isUser=role==='user';
+    div.innerHTML=`<div class="msg-avatar ${isUser?'user-av':'ai-av'}">${isUser?'👤':'✦'}</div><div class="msg-bubble">${content.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`;
+    chat.appendChild(div);chat.scrollTop=chat.scrollHeight;
 }
 
-async function manualSync() {
-    await loadFromStorage(); loadTimeSlots();
-    if (isAdminLoggedIn) { loadAdminBookings(); loadDayOffList(); }
-    updateDisplay();
-    showNotification('sheetsNotification','✅ Manual sync completed!','success');
+function showTyping(){const chat=document.getElementById('aiChat');const div=document.createElement('div');div.className='chat-msg assistant';div.id='typingIndicator';div.innerHTML=`<div class="msg-avatar ai-av">✦</div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;chat.appendChild(div);chat.scrollTop=chat.scrollHeight;}
+function removeTyping(){const el=document.getElementById('typingIndicator');if(el)el.remove();}
+
+async function sendAIMessage(){
+    const input=document.getElementById('aiInput');const btn=document.getElementById('aiSendBtn');
+    const msg=input.value.trim();if(!msg)return;
+    input.value='';btn.disabled=true;appendChatMsg('user',msg);showTyping();
+    const systemPrompt=`Bạn là Trợ lý AI của tiệm tóc Ride Bookcut. Giúp chủ tiệm quản lý booking, phân tích lịch, đề xuất hành động. Trả lời tiếng Việt, ngắn gọn, thực tế, dùng emoji phù hợp.\n\n${buildBookingContext()}`;
+    aiChatHistory.push({role:'user',content:msg});
+    try{
+        const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:systemPrompt}]},contents:aiChatHistory.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{maxOutputTokens:1000,temperature:0.7}})});
+        const data=await res.json();removeTyping();
+        if(data.candidates&&data.candidates[0]?.content?.parts[0]){
+            const reply=data.candidates[0].content.parts[0].text;
+            aiChatHistory.push({role:'assistant',content:reply});if(aiChatHistory.length>20)aiChatHistory=aiChatHistory.slice(-18);
+            appendChatMsg('assistant',reply);
+        }else if(data.error){appendChatMsg('assistant',`❌ Lỗi: ${data.error.message}`);}
+    }catch(e){removeTyping();appendChatMsg('assistant',`❌ Không kết nối được: ${e.message}`);}
+    btn.disabled=false;input.focus();
 }
 
-async function clearAllData() {
-    if (!confirm('⚠️ Bạn chắc chắn muốn xóa TẤT CẢ dữ liệu? Không thể hoàn tác!')) return;
-    try {
-        await db.from('bookings').delete().neq('id', '');
-        await db.from('days_off').delete().neq('date', '');
-        bookingsData = {}; daysOffData = [];
-        saveToLocalStorage();
-        showNotification('sheetsNotification','✅ All data cleared!','success');
-    } catch(e) {
-        showNotification('sheetsNotification','❌ Error: ' + e.message,'error');
-    }
-    loadTimeSlots(); if(isAdminLoggedIn){loadAdminBookings();loadDayOffList();} updateDisplay();
-}
-
-// ============================================================
-// AI Assistant
-// ============================================================
-function buildBookingContext() {
-    const all = [];
-    Object.keys(bookingsData).forEach(date => {
-        Object.keys(bookingsData[date]||{}).forEach(time => {
-            const b = bookingsData[date][time];
-            if (b) all.push(b);
-        });
-    });
-    const pending = all.filter(b => b.status==='pending');
-    const confirmed = all.filter(b => b.status==='confirmed');
-    const nowVN = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
-    const todayStr = nowVN.getFullYear()+'-'+String(nowVN.getMonth()+1).padStart(2,'0')+'-'+String(nowVN.getDate()).padStart(2,'0');
-    const todayBookings = all.filter(b => b.date === todayStr);
-    const hourCounts = {};
-    all.forEach(b => { const h = b.time.split(':')[0]; hourCounts[h] = (hourCounts[h]||0) + 1; });
-
-    return `
-=== RIDE BOOKCUT — DỮ LIỆU BOOKING THỰC TẾ ===
-Ngày hôm nay: ${todayStr} | Múi giờ: Asia/Ho_Chi_Minh
-
-TỔNG QUAN:
-- Tổng số booking: ${all.length}
-- Đang pending: ${pending.length}
-- Đã confirmed: ${confirmed.length}
-- Ngày nghỉ: ${daysOffData.join(', ') || 'Không có'}
-
-BOOKING HÔM NAY (${todayStr}):
-${todayBookings.length === 0 ? 'Không có.' : todayBookings.map(b => `  - ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest} | ${b.status.toUpperCase()}`).join('\n')}
-
-PENDING BOOKINGS:
-${pending.length === 0 ? 'Không có.' : pending.map(b => `  - [${b.id}] ${b.date} ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest}`).join('\n')}
-
-CONFIRMED BOOKINGS:
-${confirmed.length === 0 ? 'Không có.' : confirmed.map(b => `  - ${b.date} ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest}`).join('\n')}
-
-GIỜ CAO ĐIỂM:
-${Object.entries(hourCounts).sort((a,b)=>b[1]-a[1]).map(([h,c])=>`  - ${h}:00-${h}:59: ${c} booking`).join('\n') || 'Chưa đủ dữ liệu'}
-=== HẾT ===`.trim();
-}
-
-function appendChatMsg(role, content) {
-    const chat = document.getElementById('aiChat');
-    const div = document.createElement('div');
-    div.className = `chat-msg ${role}`;
-    const isUser = role === 'user';
-    div.innerHTML = `
-        <div class="msg-avatar ${isUser?'user-av':'ai-av'}">${isUser?'👤':'✦'}</div>
-        <div class="msg-bubble">${content.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>
-    `;
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
-}
-
-function showTyping() {
-    const chat = document.getElementById('aiChat');
-    const div = document.createElement('div');
-    div.className = 'chat-msg assistant'; div.id = 'typingIndicator';
-    div.innerHTML = `<div class="msg-avatar ai-av">✦</div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
-    chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
-}
-
-function removeTyping() { const el = document.getElementById('typingIndicator'); if (el) el.remove(); }
-
-async function sendAIMessage() {
-    const input = document.getElementById('aiInput');
-    const btn = document.getElementById('aiSendBtn');
-    const msg = input.value.trim();
-    if (!msg) return;
-
-    input.value = '';
-    btn.disabled = true;
-    appendChatMsg('user', msg);
-    showTyping();
-
-    const systemPrompt = `Bạn là Trợ lý AI của tiệm tóc Ride Bookcut. Bạn giúp chủ tiệm quản lý booking, phân tích lịch, đề xuất hành động. Trả lời bằng tiếng Việt, ngắn gọn, thực tế, dùng emoji phù hợp.\n\n${buildBookingContext()}`;
-
-    aiChatHistory.push({ role: 'user', content: msg });
-
-    try {
-        const res = await fetch(WORKER_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                system_instruction: { parts: [{ text: systemPrompt }] },
-                contents: aiChatHistory.map(m => ({
-                    role: m.role === 'assistant' ? 'model' : 'user',
-                    parts: [{ text: m.content }]
-                })),
-                generationConfig: { maxOutputTokens: 1000, temperature: 0.7 }
-            })
-        });
-
-        const data = await res.json();
-        removeTyping();
-
-        if (data.candidates && data.candidates[0]?.content?.parts[0]) {
-            const reply = data.candidates[0].content.parts[0].text;
-            aiChatHistory.push({ role: 'assistant', content: reply });
-            if (aiChatHistory.length > 20) aiChatHistory = aiChatHistory.slice(-18);
-            appendChatMsg('assistant', reply);
-        } else if (data.error) {
-            appendChatMsg('assistant', `❌ Lỗi: ${data.error.message}`);
-        }
-    } catch(e) {
-        removeTyping();
-        appendChatMsg('assistant', `❌ Không kết nối được: ${e.message}`);
-    }
-
-    btn.disabled = false;
-    input.focus();
-}
-
-function sendQuickPrompt(prompt) {
-    document.getElementById('aiInput').value = prompt;
-    sendAIMessage();
-}
+function sendQuickPrompt(prompt){document.getElementById('aiInput').value=prompt;sendAIMessage();}
 </script>
 </body>
 </html>
