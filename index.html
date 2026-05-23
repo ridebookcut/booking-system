@@ -18,8 +18,7 @@
             background: #d4b896;
             display: flex; flex-direction: column;
             align-items: center; justify-content: center;
-            overflow: hidden;
-            transition: opacity 1s ease;
+            overflow: hidden; transition: opacity 1s ease;
         }
         #intro-overlay.fade-out { opacity: 0; pointer-events: none; }
         .chk-col { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; width: 44px; overflow: hidden; }
@@ -33,7 +32,6 @@
         }
         #intro-logo-wrap.show { opacity: 1; transform: scale(1) translateY(0); }
         #intro-logo-img { width: 100%; height: auto; display: block; border-radius: 14px; }
-        #wheel-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #intro-tagline {
             font-family: Georgia, serif; font-size: clamp(12px,2vw,15px);
             font-style: italic; color: #3a5220; margin-top: 12px; letter-spacing: 0.5px;
@@ -164,22 +162,6 @@
     <div id="intro-fallback">Ride Bookcut ✦</div>
     <div id="intro-logo-wrap">
         <img id="intro-logo-img" src="logo.jpg" alt="Ride Bookcut">
-        <svg id="wheel-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
-            <g id="wspin-r">
-                <circle cx="28" cy="78" r="14" fill="none" stroke="#243318" stroke-width="1.2" opacity="0.55"/>
-                <line x1="28" y1="64" x2="28" y2="92" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
-                <line x1="14" y1="78" x2="42" y2="78" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
-                <line x1="18" y1="68" x2="38" y2="88" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
-                <line x1="38" y1="68" x2="18" y2="88" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
-            </g>
-            <g id="wspin-f">
-                <circle cx="72" cy="78" r="14" fill="none" stroke="#243318" stroke-width="1.2" opacity="0.55"/>
-                <line x1="72" y1="64" x2="72" y2="92" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
-                <line x1="58" y1="78" x2="86" y2="78" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
-                <line x1="62" y1="68" x2="82" y2="88" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
-                <line x1="82" y1="68" x2="62" y2="88" stroke="#243318" stroke-width="0.9" opacity="0.55"/>
-            </g>
-        </svg>
     </div>
     <div id="intro-tagline">You book, I cut. No book, you cook.</div>
     <button id="intro-skip" onclick="finishIntro()">Bỏ qua ↗</button>
@@ -299,9 +281,7 @@
 </div>
 
 <script>
-// ============================================================
-// INTRO ANIMATION
-// ============================================================
+// INTRO
 (function(){
     const N=26;
     ['chk-L','chk-R'].forEach((id,ci)=>{
@@ -313,25 +293,12 @@
     const tagline=document.getElementById('intro-tagline');
     const fallback=document.getElementById('intro-fallback');
     const img=document.getElementById('intro-logo-img');
-    const wsR=document.getElementById('wspin-r');
-    const wsF=document.getElementById('wspin-f');
-    let ang=0,spinning=false,rafId;
-
-    function spinStep(){
-        if(!spinning)return;
-        ang+=2.5;
-        wsR.setAttribute('transform','rotate('+ang+',28,78)');
-        wsF.setAttribute('transform','rotate('+ang+',72,78)');
-        rafId=requestAnimationFrame(spinStep);
-    }
 
     window.finishIntro=function(){
-        spinning=false;cancelAnimationFrame(rafId);
         overlay.classList.add('fade-out');
         setTimeout(()=>{
             overlay.style.display='none';
-            const app=document.getElementById('app-body');
-            app.classList.add('visible');
+            document.getElementById('app-body').classList.add('visible');
         },1000);
     };
 
@@ -339,7 +306,6 @@
         fallback.style.display='none';
         logoWrap.classList.add('show');
         tagline.classList.add('show');
-        spinning=true;spinStep();
         setTimeout(finishIntro,3500);
     }
 
@@ -352,9 +318,7 @@
     if(img.complete&&img.naturalWidth>0)onReady();
 })();
 
-// ============================================================
 // CONFIG
-// ============================================================
 const EMAILJS_PUBLIC_KEY='oYiYurSHKpgD-7-o-';
 const EMAILJS_SERVICE_ID='service_y30gvki';
 const EMAILJS_TEMPLATE_ID='template_vag0nc9';
@@ -422,7 +386,6 @@ async function saveBookingToSupabase(b){
 }
 async function deleteBookingFromSupabase(id){const{error}=await db.from('bookings').delete().eq('id',id);if(error)throw error;}
 async function updateBookingStatusInSupabase(id,s){const{error}=await db.from('bookings').update({status:s}).eq('id',id);if(error)throw error;}
-
 function saveToLocalStorage(){localStorage.setItem(STORAGE_KEY,JSON.stringify(bookingsData));localStorage.setItem(STORAGE_KEY+'_daysoff',JSON.stringify(daysOffData));}
 
 function updateDisplay(){
