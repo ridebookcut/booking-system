@@ -150,6 +150,15 @@
         .kanban-filter-input{flex:1;min-width:180px;padding:9px 12px;border:2px solid #334024;border-radius:8px;font-size:13px}
         .kanban-filter-select{padding:9px 12px;border:2px solid #334024;border-radius:8px;font-size:13px;background:white;color:#334024;cursor:pointer}
         .hidden{display:none}
+        #bookingPopupOverlay{position:fixed;inset:0;background:rgba(26,31,20,0.72);z-index:9998;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s ease;padding:20px}
+        #bookingPopupOverlay.show{opacity:1;pointer-events:auto}
+        #bookingPopupCard{background:linear-gradient(135deg,#d9c1a9,#c5ae96);border:2px solid #334024;border-radius:16px;padding:34px 30px;max-width:360px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5);transform:scale(.9) translateY(10px);transition:transform .25s ease}
+        #bookingPopupOverlay.show #bookingPopupCard{transform:scale(1) translateY(0)}
+        #bookingPopupCard .pop-icon{font-size:2.6em;margin-bottom:6px}
+        #bookingPopupCard h3{margin:6px 0 10px;color:#334024;font-size:1.3em}
+        #bookingPopupCard p{margin:0 0 22px;color:#3a4a2a;font-size:.95em;line-height:1.5}
+        #bookingPopupCard button{padding:10px 28px;background:linear-gradient(135deg,#334024,#2a3520);color:#d9c1a9;border:2px solid #334024;border-radius:8px;font-weight:bold;font-size:14px;cursor:pointer;transition:all .2s}
+        #bookingPopupCard button:hover{background:linear-gradient(135deg,#d9c1a9,#c5ae96);color:#334024}
         @media(max-width:768px){body{padding:12px}.header{flex-direction:column;gap:12px}.kanban-container{grid-template-columns:1fr}.ai-chat{height:300px}}
     </style>
 </head>
@@ -165,6 +174,16 @@
     </div>
     <div id="intro-tagline">You book, I cut. No book, you cook.</div>
     <button id="intro-skip" onclick="finishIntro()">Bỏ qua ↗</button>
+</div>
+
+<!-- BOOKING CONFIRMATION POPUP -->
+<div id="bookingPopupOverlay">
+    <div id="bookingPopupCard">
+        <div class="pop-icon">👌🏻</div>
+        <h3>Đặt lịch thành công!</h3>
+        <p>Đợi confirm nhé 🙏</p>
+        <button onclick="closeBookingPopup()">Âu kee</button>
+    </div>
 </div>
 
 <!-- APP -->
@@ -405,7 +424,7 @@ function loadTimeSlots(){
         const slot=document.createElement('div');slot.className='time-slot';slot.textContent=time;
         const booking=db2[time];
         if(booking){
-            if(booking.status==='pending'){slot.className+=' pending';slot.innerHTML=`${time}<br><small>Pending</small>`;}
+            if(booking.status==='pending'){slot.className+=' pending';slot.innerHTML=`${time}<br><strong>${booking.customerName}</strong><br><small>Pending confirmation from admin</small>`;}
             else if(booking.status==='confirmed'){slot.className+=' confirmed';slot.innerHTML=`${time}<br><strong>BOOKED</strong><br><small>${booking.customerName}</small>`;}
         }else{
             const nowVN=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));
@@ -435,7 +454,12 @@ async function submitBooking(){
     document.getElementById('customerName').value='';document.getElementById('customerPhone').value='';document.getElementById('serviceRequest').value='';
     document.getElementById('bookingForm').classList.add('hidden');loadTimeSlots();
     showNotification('customerNotification','✅ Booking submitted! Status: PENDING — waiting for owner confirmation.','success');
+    showBookingPopup();
 }
+
+function showBookingPopup(){document.getElementById('bookingPopupOverlay').classList.add('show');}
+function closeBookingPopup(){document.getElementById('bookingPopupOverlay').classList.remove('show');}
+document.getElementById('bookingPopupOverlay').addEventListener('click',function(e){if(e.target===this)closeBookingPopup();});
 
 function cancelCustomerBooking(){document.getElementById('bookingForm').classList.add('hidden');document.querySelectorAll('.time-slot').forEach(s=>s.classList.remove('selected'));selectedTime='';}
 
