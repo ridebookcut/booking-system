@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Ride Bookcut - AI Admin Panel</title>
     <meta property="og:title" content="Ride Bookcut - Barbershop Booking">
     <meta property="og:description" content="Book your barbershop appointment online with Ride Bookcut.">
@@ -64,7 +67,7 @@
         }
         * { box-sizing: border-box; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 1400px; margin: 0 auto; padding: 20px; background: linear-gradient(135deg, #334024 0%, #2a3520 50%, #1f2718 100%); min-height: 100vh; }
-        .header { text-align: center; background: linear-gradient(135deg, #334024, #2a3520); color: #d9c1a9; padding: 30px 40px; border-radius: 15px; margin-bottom: 25px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); border: 2px solid #d9c1a9; display: flex; align-items: center; justify-content: space-between; }
+        .header { text-align: center; background: linear-gradient(135deg, #334024, #2a3520); color: #d9c1a9; padding: 30px 40px; border-radius: 15px; margin-bottom: 25px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); border: 2px solid #d9c1a9; display: flex; align-items: center; justify-content: space-between; position: relative; }
         .header-left { display: flex; align-items: center; gap: 20px; }
         .logo img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 3px solid #d9c1a9; }
         .header h1 { margin: 0; font-size: 2em; color: #d9c1a9; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
@@ -150,6 +153,10 @@
         .kanban-filter-input{flex:1;min-width:180px;padding:9px 12px;border:2px solid #334024;border-radius:8px;font-size:13px}
         .kanban-filter-select{padding:9px 12px;border:2px solid #334024;border-radius:8px;font-size:13px;background:white;color:#334024;cursor:pointer}
         .hidden{display:none}
+        .hero-contact{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+        .hero-contact a{display:flex;align-items:center;gap:6px;padding:5px 13px;border-radius:20px;background:rgba(217,193,169,.14);border:1px solid rgba(217,193,169,.35);color:#d9c1a9;text-decoration:none;font-size:.72em;font-weight:600;letter-spacing:.2px;transition:all .2s ease;white-space:nowrap}
+        .hero-contact a:hover{background:var(--cream);color:#334024;transform:translateY(-2px);box-shadow:0 3px 10px rgba(0,0,0,.25)}
+        @media(max-width:768px){.hero-contact{justify-content:center}}
         #bookingPopupOverlay{position:fixed;inset:0;background:rgba(26,31,20,0.72);z-index:9998;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s ease;padding:20px}
         #bookingPopupOverlay.show{opacity:1;pointer-events:auto}
         #bookingPopupCard{background:linear-gradient(135deg,#d9c1a9,#c5ae96);border:2px solid #334024;border-radius:16px;padding:34px 30px;max-width:360px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5);transform:scale(.9) translateY(10px);transition:transform .25s ease}
@@ -173,16 +180,16 @@
         <img id="intro-logo-img" src="logo.jpg" alt="Ride Bookcut">
     </div>
     <div id="intro-tagline">You book, I cut. No book, you cook.</div>
-    <button id="intro-skip" onclick="finishIntro()">Bỏ qua ↗</button>
+    <button id="intro-skip" onclick="finishIntro()">Skip ↗</button>
 </div>
 
 <!-- BOOKING CONFIRMATION POPUP -->
 <div id="bookingPopupOverlay">
     <div id="bookingPopupCard">
-        <div class="pop-icon">👌🏻</div>
-        <h3>Đặt lịch thành công!</h3>
-        <p>Đợi confirm nhé 🙏</p>
-        <button onclick="closeBookingPopup()">Âu kee</button>
+        <div class="pop-icon">✂️</div>
+        <h3>Booking submitted!</h3>
+        <p>Waiting for Ree to confirm 🙏</p>
+        <button onclick="closeBookingPopup()">Got it</button>
     </div>
 </div>
 
@@ -191,7 +198,15 @@
 <div class="header">
     <div class="header-left">
         <div class="logo"><img src="logo.jpg" onerror="this.style.display='none'" alt="Ride Bookcut"></div>
-        <div><h1>Ride Bookcut</h1><p>Book or Cook · Barbershop Booking System</p></div>
+        <div>
+            <h1>Ride Bookcut</h1>
+            <p>Book or Cook · Barbershop Booking System</p>
+            <div class="hero-contact">
+                <a href="https://www.google.com/maps/search/?api=1&query=35+Phan+Th%C3%BAc+Duy%E1%BB%87n,+Ng%C5%A9+H%C3%A0nh+S%C6%A1n,+%C4%90%C3%A0+N%E1%BA%B5ng" target="_blank">📍 Map</a>
+                <a href="tel:0935436376">📞 Call now</a>
+                <a href="https://www.instagram.com/ridebookcut" target="_blank">📷 Instagram</a>
+            </div>
+        </div>
     </div>
     <div class="ai-badge">✦ AI-Powered Admin</div>
 </div>
@@ -226,39 +241,39 @@
             <div id="adminNotification"></div>
             <div class="form-group"><label>Email:</label><input type="email" id="adminEmail" placeholder="Enter your email"></div>
             <div class="form-group"><label>Password:</label><input type="password" id="adminPasswordField" placeholder="Password" onkeydown="if(event.key==='Enter') adminLogin()"></div>
-            <button class="btn" onclick="adminLogin()" style="width:100%">Đăng nhập</button>
+            <button class="btn" onclick="adminLogin()" style="width:100%">Log In</button>
         </div>
     </div>
     <div id="adminPanel" class="hidden">
         <div class="admin-bar">
-            <span>👤 Đã đăng nhập: <strong id="loggedInEmail"></strong></span>
-            <button class="logout-btn" onclick="adminLogout()">Đăng xuất</button>
+            <span>👤 Logged in as: <strong id="loggedInEmail"></strong></span>
+            <button class="logout-btn" onclick="adminLogout()">Log Out</button>
         </div>
         <div class="ai-panel">
             <div class="ai-panel-header">
                 <div class="ai-panel-title">
                     <div class="ai-icon">✦</div>
-                    <div><div>Booking AI Assistant</div><div style="font-size:0.75em;color:var(--ai-text-dim);font-weight:normal">Phân tích • Gợi ý • Tổng hợp lịch</div></div>
+                    <div><div>Booking AI Assistant</div><div style="font-size:0.75em;color:var(--ai-text-dim);font-weight:normal">Analysis • Suggestions • Schedule summary</div></div>
                 </div>
                 <div class="ai-status"><div class="ai-dot"></div><span>Mistral AI</span></div>
             </div>
             <div class="ai-quick-actions">
-                <button class="quick-btn" onclick="sendQuickPrompt('Tổng hợp tình trạng booking hôm nay cho tôi')">📊 Tổng hợp hôm nay</button>
-                <button class="quick-btn" onclick="sendQuickPrompt('Liệt kê tất cả booking đang pending và gợi ý tôi có nên confirm không')">⏳ Xem pending</button>
-                <button class="quick-btn" onclick="sendQuickPrompt('Phân tích khung giờ nào được đặt nhiều nhất')">🕐 Giờ cao điểm</button>
-                <button class="quick-btn" onclick="sendQuickPrompt('Tôi muốn confirm tất cả booking pending — có booking nào cần chú ý không?')">✅ Confirm all</button>
-                <button class="quick-btn" onclick="sendQuickPrompt('Doanh thu ước tính hôm nay nếu giá trung bình 150k/lượt')">💰 Ước tính doanh thu</button>
-                <button class="quick-btn" onclick="sendQuickPrompt('Có booking nào bị trùng giờ hoặc bất thường không?')">⚠️ Kiểm tra xung đột</button>
+                <button class="quick-btn" onclick="sendQuickPrompt('Summarize today\'s booking status for me')">📊 Today's summary</button>
+                <button class="quick-btn" onclick="sendQuickPrompt('List all pending bookings and suggest whether I should confirm them')">⏳ View pending</button>
+                <button class="quick-btn" onclick="sendQuickPrompt('Analyze which time slots are booked the most')">🕐 Peak hours</button>
+                <button class="quick-btn" onclick="sendQuickPrompt('I want to confirm all pending bookings — any bookings I should pay attention to?')">✅ Confirm all</button>
+                <button class="quick-btn" onclick="sendQuickPrompt('Estimate today\'s revenue assuming an average price of 150k per visit')">💰 Estimate revenue</button>
+                <button class="quick-btn" onclick="sendQuickPrompt('Are there any overlapping or unusual bookings?')">⚠️ Check conflicts</button>
             </div>
             <div class="ai-chat" id="aiChat">
                 <div class="chat-msg assistant">
                     <div class="msg-avatar ai-av">✦</div>
-                    <div class="msg-bubble">Xin chào! Tôi là <strong>Trợ lý AI Ride Bookcut</strong>. Tôi có thể giúp bạn:<br><br>• Tổng hợp & phân tích tình trạng booking<br>• Gợi ý confirm hoặc decline booking<br>• Phân tích khung giờ cao điểm<br>• Ước tính doanh thu<br>• Phát hiện booking bất thường<br><br>Hãy chọn quick action hoặc hỏi tôi bất cứ điều gì!</div>
+                    <div class="msg-bubble">Hi! I'm the <strong>Ride Bookcut AI Assistant</strong>. I can help you:<br><br>• Summarize & analyze booking status<br>• Suggest confirming or declining bookings<br>• Analyze peak hours<br>• Estimate revenue<br>• Detect unusual bookings<br><br>Pick a quick action or ask me anything!</div>
                 </div>
             </div>
             <div class="ai-input-area">
-                <input type="text" id="aiInput" placeholder="Hỏi về booking, lịch làm việc, doanh thu..." onkeydown="if(event.key==='Enter' && !event.shiftKey) sendAIMessage()">
-                <button id="aiSendBtn" onclick="sendAIMessage()">Gửi ↗</button>
+                <input type="text" id="aiInput" placeholder="Ask about bookings, schedule, revenue..." onkeydown="if(event.key==='Enter' && !event.shiftKey) sendAIMessage()">
+                <button id="aiSendBtn" onclick="sendAIMessage()">Send ↗</button>
             </div>
         </div>
         <div class="section">
@@ -266,7 +281,7 @@
             <div id="bookingStats" class="booking-stats"></div>
             <div id="adminPanelNotification"></div>
             <div class="kanban-filters">
-                <input type="text" id="kanbanSearch" placeholder="🔍 Tìm tên hoặc số điện thoại..." class="kanban-filter-input" onkeyup="filterKanban()">
+                <input type="text" id="kanbanSearch" placeholder="🔍 Search by name or phone number..." class="kanban-filter-input" onkeyup="filterKanban()">
                 <select id="kanbanDateFilter" class="kanban-filter-select" onchange="filterKanban()">
                     <option value="">All Dates</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">This Week</option>
                 </select>
@@ -450,7 +465,7 @@ async function submitBooking(){
     bookingsData[selectedDate][selectedTime]=booking;
     try{await saveBookingToSupabase(booking);}catch(e){console.warn('Save failed:',e.message);}
     saveToLocalStorage();
-    if(emailJSReady){try{await emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_TEMPLATE_ID,{booking_id:booking.id,customer_name:booking.customerName,customer_phone:booking.customerPhone,service_request:booking.serviceRequest,booking_date:booking.date,booking_time:booking.time});}catch(e){}}
+    if(emailJSReady){try{await emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_TEMPLATE_ID,{booking_id:booking.id,customer_name:booking.customerName,customer_phone:booking.customerPhone,service_request:booking.serviceRequest,booking_date:booking.date,booking_time:booking.time});}catch(e){console.error('EmailJS send failed:',e);}}
     document.getElementById('customerName').value='';document.getElementById('customerPhone').value='';document.getElementById('serviceRequest').value='';
     document.getElementById('bookingForm').classList.add('hidden');loadTimeSlots();
     showNotification('customerNotification','✅ Booking submitted! Status: PENDING — waiting for owner confirmation.','success');
@@ -474,15 +489,15 @@ function showAdminView(){
 
 async function adminLogin(){
     const email=document.getElementById('adminEmail').value.trim();const password=document.getElementById('adminPasswordField').value.trim();
-    if(!email||!password){showNotification('adminNotification','⚠️ Vui lòng nhập email và mật khẩu.','error');return;}
+    if(!email||!password){showNotification('adminNotification','⚠️ Please enter your email and password.','error');return;}
     try{
         const{data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
         currentUser=data.user;isAdminLoggedIn=true;
         document.getElementById('loggedInEmail').textContent=email;document.getElementById('adminPasswordField').value='';
         document.getElementById('adminLogin').classList.add('hidden');document.getElementById('adminPanel').classList.remove('hidden');
         await loadFromStorage();loadAdminBookings();loadDayOffList();updateDisplay();
-        showNotification('adminPanelNotification','✅ Đăng nhập thành công!','success');
-    }catch(e){showNotification('adminNotification','❌ Email hoặc mật khẩu không đúng.','error');document.getElementById('adminPasswordField').value='';}
+        showNotification('adminPanelNotification','✅ Logged in successfully!','success');
+    }catch(e){showNotification('adminNotification','❌ Incorrect email or password.','error');document.getElementById('adminPasswordField').value='';}
 }
 
 async function adminLogout(){await db.auth.signOut();isAdminLoggedIn=false;currentUser=null;aiChatHistory=[];document.getElementById('adminPanel').classList.add('hidden');document.getElementById('adminLogin').classList.remove('hidden');showCustomerView();}
@@ -507,7 +522,7 @@ function renderKanban(id,bookings,status){
             <div class="kanban-card-details">📞 ${b.customerPhone}<br>⏰ ${b.time}<br>✂️ ${b.serviceRequest}</div>
             <div class="kanban-card-actions">
                 ${status==='pending'?`<button class="kanban-btn kanban-btn-confirm" onclick="confirmBooking('${b.id}')">✅ Confirm</button><button class="kanban-btn kanban-btn-decline" onclick="declineBooking('${b.id}')">❌ Decline</button>`:''}
-                ${status==='confirmed'?`<button class="kanban-btn kanban-btn-cancel" onclick="cancelConfirmedBooking('${b.id}')">Huỷ</button>`:''}
+                ${status==='confirmed'?`<button class="kanban-btn kanban-btn-cancel" onclick="cancelConfirmedBooking('${b.id}')">Cancel</button>`:''}
             </div></div>`;
     }).join('');
 }
@@ -527,7 +542,7 @@ function filterKanban(){
 
 function confirmBooking(id){updateBookingStatus(id,'confirmed');}
 function declineBooking(id){updateBookingStatus(id,'declined');}
-function cancelConfirmedBooking(id){if(confirm('⚠️ Bạn chắc chắn muốn huỷ booking này không?'))updateBookingStatus(id,'cancelled');}
+function cancelConfirmedBooking(id){if(confirm('⚠️ Are you sure you want to cancel this booking?'))updateBookingStatus(id,'cancelled');}
 
 async function updateBookingStatus(bookingId,newStatus){
     let found=false,foundDate,foundTime;
@@ -566,7 +581,7 @@ async function removeDayOff(date){const idx=daysOffData.indexOf(date);if(idx>-1)
 
 async function testConnection(){try{const{error}=await db.from('bookings').select('id').limit(1);if(error)throw error;showNotification('sheetsNotification','✅ Supabase connection successful!','success');}catch(e){showNotification('sheetsNotification','❌ Supabase error: '+e.message,'error');}}
 async function manualSync(){await loadFromStorage();loadTimeSlots();if(isAdminLoggedIn){loadAdminBookings();loadDayOffList();}updateDisplay();showNotification('sheetsNotification','✅ Manual sync completed!','success');}
-async function clearAllData(){if(!confirm('⚠️ Bạn chắc chắn muốn xóa TẤT CẢ dữ liệu? Không thể hoàn tác!'))return;try{await db.from('bookings').delete().neq('id','');await db.from('days_off').delete().neq('date','');bookingsData={};daysOffData=[];saveToLocalStorage();showNotification('sheetsNotification','✅ All data cleared!','success');}catch(e){showNotification('sheetsNotification','❌ Error: '+e.message,'error');}loadTimeSlots();if(isAdminLoggedIn){loadAdminBookings();loadDayOffList();}updateDisplay();}
+async function clearAllData(){if(!confirm('⚠️ Are you sure you want to delete ALL data? This cannot be undone!'))return;try{await db.from('bookings').delete().neq('id','');await db.from('days_off').delete().neq('date','');bookingsData={};daysOffData=[];saveToLocalStorage();showNotification('sheetsNotification','✅ All data cleared!','success');}catch(e){showNotification('sheetsNotification','❌ Error: '+e.message,'error');}loadTimeSlots();if(isAdminLoggedIn){loadAdminBookings();loadDayOffList();}updateDisplay();}
 
 function buildBookingContext(){
     const all=[];Object.keys(bookingsData).forEach(date=>{Object.keys(bookingsData[date]||{}).forEach(time=>{const b=bookingsData[date][time];if(b)all.push(b);});});
@@ -575,7 +590,7 @@ function buildBookingContext(){
     const todayStr=nowVN.getFullYear()+'-'+String(nowVN.getMonth()+1).padStart(2,'0')+'-'+String(nowVN.getDate()).padStart(2,'0');
     const todayBookings=all.filter(b=>b.date===todayStr);
     const hc={};all.forEach(b=>{const h=b.time.split(':')[0];hc[h]=(hc[h]||0)+1;});
-    return `=== RIDE BOOKCUT ===\nHôm nay: ${todayStr}\nTổng: ${all.length} | Pending: ${pending.length} | Confirmed: ${confirmed.length}\nNgày nghỉ: ${daysOffData.join(', ')||'Không có'}\n\nBOOKING HÔM NAY:\n${todayBookings.length===0?'Không có.':todayBookings.map(b=>`  ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest} | ${b.status.toUpperCase()}`).join('\n')}\n\nPENDING:\n${pending.length===0?'Không có.':pending.map(b=>`  [${b.id}] ${b.date} ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest}`).join('\n')}\n\nCONFIRMED:\n${confirmed.length===0?'Không có.':confirmed.map(b=>`  ${b.date} ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest}`).join('\n')}\n\nGIỜ CAO ĐIỂM:\n${Object.entries(hc).sort((a,b)=>b[1]-a[1]).map(([h,c])=>`  ${h}:00: ${c} booking`).join('\n')||'  Chưa đủ dữ liệu'}\n=== HẾT ===`;
+    return `=== RIDE BOOKCUT ===\nToday: ${todayStr}\nTotal: ${all.length} | Pending: ${pending.length} | Confirmed: ${confirmed.length}\nDays off: ${daysOffData.join(', ')||'None'}\n\nTODAY'S BOOKINGS:\n${todayBookings.length===0?'None.':todayBookings.map(b=>`  ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest} | ${b.status.toUpperCase()}`).join('\n')}\n\nPENDING:\n${pending.length===0?'None.':pending.map(b=>`  [${b.id}] ${b.date} ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest}`).join('\n')}\n\nCONFIRMED:\n${confirmed.length===0?'None.':confirmed.map(b=>`  ${b.date} ${b.time} | ${b.customerName} | ${b.customerPhone} | ${b.serviceRequest}`).join('\n')}\n\nPEAK HOURS:\n${Object.entries(hc).sort((a,b)=>b[1]-a[1]).map(([h,c])=>`  ${h}:00: ${c} booking(s)`).join('\n')||'  Not enough data yet'}\n=== END ===`;
 }
 
 function appendChatMsg(role,content){
@@ -592,7 +607,7 @@ async function sendAIMessage(){
     const input=document.getElementById('aiInput');const btn=document.getElementById('aiSendBtn');
     const msg=input.value.trim();if(!msg)return;
     input.value='';btn.disabled=true;appendChatMsg('user',msg);showTyping();
-    const systemPrompt=`Bạn là Trợ lý AI của tiệm tóc Ride Bookcut. Giúp chủ tiệm quản lý booking, phân tích lịch, đề xuất hành động. Trả lời tiếng Việt, ngắn gọn, thực tế, dùng emoji phù hợp.\n\n${buildBookingContext()}`;
+    const systemPrompt=`You are the AI Assistant for Ride Bookcut barbershop. Help the owner manage bookings, analyze the schedule, and suggest actions. Reply in English, keep it concise and practical, use fitting emoji.\n\n${buildBookingContext()}`;
     aiChatHistory.push({role:'user',content:msg});
     try{
         const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:systemPrompt}]},contents:aiChatHistory.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{maxOutputTokens:1000,temperature:0.7}})});
@@ -601,8 +616,8 @@ async function sendAIMessage(){
             const reply=data.candidates[0].content.parts[0].text;
             aiChatHistory.push({role:'assistant',content:reply});if(aiChatHistory.length>20)aiChatHistory=aiChatHistory.slice(-18);
             appendChatMsg('assistant',reply);
-        }else if(data.error){appendChatMsg('assistant',`❌ Lỗi: ${data.error.message}`);}
-    }catch(e){removeTyping();appendChatMsg('assistant',`❌ Không kết nối được: ${e.message}`);}
+        }else if(data.error){appendChatMsg('assistant',`❌ Error: ${data.error.message}`);}
+    }catch(e){removeTyping();appendChatMsg('assistant',`❌ Could not connect: ${e.message}`);}
     btn.disabled=false;input.focus();
 }
 
