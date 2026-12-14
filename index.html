@@ -215,6 +215,7 @@
             <p>Book or Cook · Barbershop Booking System</p>
             <div class="hero-contact">
                 <a href="https://www.google.com/maps/search/?api=1&query=35+Phan+Th%C3%BAc+Duy%E1%BB%87n,+Ng%C5%A9+H%C3%A0nh+S%C6%A1n,+%C4%90%C3%A0+N%E1%BA%B5ng" target="_blank">📍 Map</a>
+                <a href="tel:0935436376">📞 Call now</a>
                 <a href="https://www.instagram.com/ridebookcut" target="_blank">📷 Instagram</a>
             </div>
         </div>
@@ -465,22 +466,33 @@ function loadTimeSlots(){
 
 function selectTimeSlot(time,el){document.querySelectorAll('.time-slot').forEach(s=>s.classList.remove('selected'));el.classList.add('selected');selectedTime=time;document.getElementById('bookingForm').classList.remove('hidden');}
 
+let submitting=false;
 async function submitBooking(){
+    if(submitting)return;
     const name=document.getElementById('customerName').value.trim();
     const phone=document.getElementById('customerPhone').value.trim();
     const service=document.getElementById('serviceRequest').value.trim();
     if(!name||!phone||!service||!selectedTime){showNotification('customerNotification','⚠️ Please fill in all fields and select a time slot.','error');return;}
     if(daysOffData.includes(selectedDate)){showNotification('customerNotification','🚫 Sorry, this date is marked as day off.','error');return;}
     const booking={id:'BK'+Date.now(),date:selectedDate,time:selectedTime,customerName:name,customerPhone:phone,serviceRequest:service,status:'pending',timestamp:new Date().toISOString()};
+    submitting=true;
+    try{
+        await saveBookingToSupabase(booking);
+    }catch(e){
+        console.error('Save failed:',e);
+        submitting=false;
+        showNotification('customerNotification','❌ Could not save your booking. Please check your connection and try again.','error');
+        return;
+    }
     if(!bookingsData[selectedDate])bookingsData[selectedDate]={};
     bookingsData[selectedDate][selectedTime]=booking;
-    try{await saveBookingToSupabase(booking);}catch(e){console.warn('Save failed:',e.message);}
     saveToLocalStorage();
     if(emailJSReady){try{await emailjs.send(EMAILJS_SERVICE_ID,EMAILJS_TEMPLATE_ID,{booking_id:booking.id,customer_name:booking.customerName,customer_phone:booking.customerPhone,service_request:booking.serviceRequest,booking_date:booking.date,booking_time:booking.time});}catch(e){console.error('EmailJS send failed:',e);}}
     document.getElementById('customerName').value='';document.getElementById('customerPhone').value='';document.getElementById('serviceRequest').value='';
     document.getElementById('bookingForm').classList.add('hidden');loadTimeSlots();
     showNotification('customerNotification','✅ Booking submitted! Status: PENDING — waiting for owner confirmation.','success');
     showBookingPopup();
+    submitting=false;
 }
 
 function showBookingPopup(){document.getElementById('bookingPopupOverlay').classList.add('show');}
