@@ -398,7 +398,7 @@ db.auth.onAuthStateChange((event,session)=>{
 
 function showNotification(id,msg,type='info'){
     const el=document.getElementById(id);
-    if(el){el.innerHTML=`<div class="notification ${type}">${msg}</div>`;setTimeout(()=>el.innerHTML='',5000);}
+    if(el){el.innerHTML=`<div class="notification ${type}">${msg}</div>`;if(id==='customerNotification'&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.innerHTML='',5000);}
 }
 
 window.onload=async function(){
@@ -411,9 +411,22 @@ window.onload=async function(){
     await loadFromStorage();loadTimeSlots();
 };
 
+async function fetchAllBookings(){
+    const nowVN=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));
+    const today=nowVN.getFullYear()+'-'+String(nowVN.getMonth()+1).padStart(2,'0')+'-'+String(nowVN.getDate()).padStart(2,'0');
+    const all=[],size=1000;
+    for(let from=0;;from+=size){
+        const{data,error}=await db.from('bookings').select('*').gte('date',today).order('date',{ascending:true}).order('time',{ascending:true}).range(from,from+size-1);
+        if(error)throw error;
+        all.push(...(data||[]));
+        if(!data||data.length<size)break;
+    }
+    return all;
+}
+
 async function loadFromStorage(){
     try{
-        const{data:bData,error:bErr}=await db.from('bookings').select('*');if(bErr)throw bErr;
+        const bData=await fetchAllBookings();
         bookingsData={};
         (bData||[]).forEach(b=>{if(!bookingsData[b.date])bookingsData[b.date]={};bookingsData[b.date][b.time]={id:b.id,date:b.date,time:b.time,customerName:b.customer_name,customerPhone:b.customer_phone,serviceRequest:b.service_request,status:b.status,timestamp:b.timestamp};});
         const{data:dData,error:dErr}=await db.from('days_off').select('date');if(dErr)throw dErr;
@@ -464,7 +477,7 @@ function loadTimeSlots(){
     });
 }
 
-function selectTimeSlot(time,el){document.querySelectorAll('.time-slot').forEach(s=>s.classList.remove('selected'));el.classList.add('selected');selectedTime=time;document.getElementById('bookingForm').classList.remove('hidden');}
+function selectTimeSlot(time,el){document.querySelectorAll('.time-slot').forEach(s=>s.classList.remove('selected'));el.classList.add('selected');selectedTime=time;const f=document.getElementById('bookingForm');f.classList.remove('hidden');if(f.scrollIntoView)setTimeout(()=>f.scrollIntoView({behavior:'smooth',block:'center'}),80);}
 
 let submitting=false;
 async function submitBooking(){
@@ -481,6 +494,12 @@ async function submitBooking(){
     }catch(e){
         console.error('Save failed:',e);
         submitting=false;
+        if(e&&(e.code==='23505'||/duplicate key|unique constraint/i.test(e.message||''))){
+            showNotification('customerNotification','⚠️ Sorry, this time slot was just taken. Please pick another time.','error');
+            document.getElementById('bookingForm').classList.add('hidden');selectedTime='';
+            await loadFromStorage();loadTimeSlots();
+            return;
+        }
         showNotification('customerNotification','❌ Could not save your booking. Please check your connection and try again.','error');
         return;
     }
